@@ -74,6 +74,8 @@ export interface City {
     standing?: string;
     /** the local name of the bike share, and of any layer in the Layers panel by its id */
     bikeshare?: string; layers?: Record<string, string>;
+    /** whether a layer starts on, by its id. A visitor's saved choice still wins. */
+    layerOn?: Record<string, boolean>;
     /** short paragraphs for About, on what else this city has to find */
     more?: string[];
   };

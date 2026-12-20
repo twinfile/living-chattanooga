@@ -57,12 +57,14 @@
   },
   "text": {
     "bikeshare": "Bike Chattanooga",
-    "layers": { "bikes": "Bike Chattanooga docks" },
+    "layers": { "bikes": "Bike Chattanooga docks", "air-sensors": "Air monitors" },
+    "layerOn": { "air-sensors": true },
     "picture": "Downtown Chattanooga, the Tennessee River and Lookout Mountain as a 3D miniature",
     "searchHint": "Try “Walnut Street Bridge”, “CARTA”, “CHA” or “river”.",
     "more": [
       "Click a CARTA bus, a CARTA stop or a Bike Chattanooga dock to see where it is and what it is doing.",
       "The river card follows the NOAA gauge at Chattanooga; the water in the scene rises and falls with that stage.",
+      "The weather line shows the AirNow AQI. Click an air monitor for the station reading.",
       "Aircraft around Lovell Field and vessels on the Tennessee River come from the worldwide feeds, clipped to this city."
     ],
     "buildingCore": "Footprint and height: OpenStreetMap and Overture Maps",
