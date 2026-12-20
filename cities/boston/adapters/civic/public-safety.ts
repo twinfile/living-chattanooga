@@ -1,3 +1,4 @@
+import { alertsActive } from '@twinfile/feeds';
 import { defineAdapter, plain, ts } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
 import { add, blur, ckan, DAY, dayStr, HOUR, local, sentence, shortDay, soda, top, zipCentroids } from './_util.ts';
@@ -102,12 +103,13 @@ const nws = defineAdapter({
   id: 'nws-civil-alerts',
   intervalMs: 120e3,
   async poll(ctx) {
-    const d = await ctx.json('https://api.weather.gov/alerts/active?area=MA', { headers: { accept: 'application/geo+json' } });
+    const rows = await alertsActive({ areas: ['MA'] });
     const out: CityEvent[] = [];
-    for (const f of d.features) {
-      const p = f.properties; if (p.status !== 'Actual' || !CIVIL.test(p.event)) continue;
-      out.push({ id: 'nws-civil-alerts:' + p.id, kind: 'emergency-alert', source: 'nws-civil-alerts', title: sentence(p.event), detail: `Issued by ${plain(p.senderName, 60)} for ${plain(p.areaDesc, 160)}`,
-        place: plain(p.areaDesc, 80), t: ts(p.sent)!, start: ts(p.onset ?? p.effective), end: ts(p.ends ?? p.expires), expires: ts(p.expires), severity: 3, basis: 'observed', url: 'https://api.weather.gov/alerts/' + p.id, props: {} });
+    for (const a of rows) {
+      if (!CIVIL.test(a.event)) continue;
+      const id = a.id.replace(/^nws:/, '');
+      out.push({ id: 'nws-civil-alerts:' + id, kind: 'emergency-alert', source: 'nws-civil-alerts', title: sentence(a.event), detail: `Issued by ${plain(a.office, 60)} for ${plain(a.area, 160)}`,
+        place: plain(a.area, 80), t: a.t, start: a.start, end: a.end, expires: a.expires, severity: 3, basis: 'observed', url: 'https://api.weather.gov/alerts/' + id, props: {} });
     }
     ctx.setEvents(out);
   },

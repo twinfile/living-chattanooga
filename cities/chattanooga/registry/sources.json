@@ -81,7 +81,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "npm run probe: 13.9 C, clear, KCHA METAR plus Open-Meteo, newest 668 s." },
     "limitations": "Newest of the two KCHA reports wins; Open-Meteo fills upper cloud, precipitation and snow depth.",
-    "adapter": "cities/chattanooga/adapters/env/weather.ts"
+    "adapter": "server/src/adapters/env/weather.ts"
   },
   {
     "id": "nws-alerts",
@@ -102,7 +102,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "HTTP 200, 0 active alerts for the listed zones." },
     "limitations": "Civil emergency messages are left to other channels.",
-    "adapter": "cities/chattanooga/adapters/env/alerts.ts"
+    "adapter": "server/src/adapters/env/alerts.ts"
   },
   {
     "id": "storm-reports",
@@ -438,7 +438,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "No measurement in the last 14 days near Chattanooga. Newest nearby historical readings are from 2017. No live Safecast device currently reports inside the city bounds." },
     "limitations": "Watched source. Pins appear only when a reading inside the city is newer than 14 days. Stale historical tracks are not drawn.",
-    "adapter": "cities/chattanooga/adapters/env/safecast.ts"
+    "adapter": "server/src/adapters/env/safecast.ts"
   },
   {
     "id": "firms-fires",
@@ -459,7 +459,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "NOAA-20, NOAA-21 and MODIS 24 h USA CSVs were live. No detection fell inside city bounds at test time. Suomi NPP 24 h CSV was empty." },
     "limitations": "Satellite hotspots, not confirmed fires. Low-confidence hits are dropped. The large Source Cooperative FIRMS parquet is not downloaded on each poll.",
-    "adapter": "cities/chattanooga/adapters/env/fires.ts"
+    "adapter": "server/src/adapters/env/fires.ts"
   },
   {
     "id": "usgs-3dep",
@@ -501,7 +501,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "Probe succeeded. Kp was 5, the oval chance over Chattanooga was 0, and no aurora notice was issued at that level." },
     "limitations": "Aurora from Chattanooga is uncommon. Notices use a higher Kp threshold than New England. Products may arrive as objects or as arrays of arrays; both shapes are handled.",
-    "adapter": "cities/chattanooga/adapters/science/sky.ts"
+    "adapter": "server/src/adapters/science/space.ts"
   },
   {
     "id": "us-holidays",
@@ -522,6 +522,6 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "Probe loaded 13 remaining holidays through 2027, starting with Christmas Day on 25 December 2026. Good Friday and Columbus Day were kept for Tennessee or Georgia. Other-state observances were dropped." },
     "limitations": "A calendar of public holidays, not a local events listing. Observances that are not public holidays are left out.",
-    "adapter": "cities/chattanooga/adapters/culture/holidays.ts"
+    "adapter": "server/src/adapters/culture/holidays.ts"
   }
 ]

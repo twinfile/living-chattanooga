@@ -93,6 +93,13 @@ export interface City {
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
   /** false takes away the engine's own credit: "Part of Living World" under the title and in About, and "Built on Living Boston" in About */
   credit?: boolean;
+  /** public feeds the engine reads through @twinfile/feeds */
+  feeds?: {
+    weather?: { station?: string };
+    alerts?: { zones?: string[]; officeUrl?: string };
+    space?: { auroraKp?: number };
+    holidays?: { country?: string; counties?: string[] };
+  };
 }
 
 /** The engine's own credit, which every city shows in About unless its file says `"credit": false`. */

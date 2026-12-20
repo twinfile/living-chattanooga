@@ -23,6 +23,12 @@
       ["15", 35.0452, -85.208298, "33", 35.032609, -85.19775]
     ]
   },
+  "feeds": {
+    "weather": { "station": "KCHA" },
+    "alerts": { "zones": ["TNC065", "TNZ099", "TNZ098", "GAC047", "GAZ003"], "officeUrl": "https://www.weather.gov/mrx/" },
+    "space": { "auroraKp": 7 },
+    "holidays": { "country": "US", "counties": ["US-TN", "US-GA"] }
+  },
   "transit": [
     {
       "id": "carta",
