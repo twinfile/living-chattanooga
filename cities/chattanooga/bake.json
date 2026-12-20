@@ -1,0 +1,7 @@
+{
+  "osm": "https://download.geofabrik.de/north-america/us/tennessee-latest.osm.pbf",
+  "gtfs": [
+    "https://raw.githubusercontent.com/gocarta/gtfs/refs/heads/master/gtfs_current.zip",
+    "https://www.gocarta.org/wp-content/uploads/routes-and-schedules/InclineGTFS.zip"
+  ]
+}
