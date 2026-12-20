@@ -24,4 +24,11 @@ export const RULES: Rule[] = [
     const fires = c.events('fire').filter((e) => e.source === 'firms-fires');
     if (fires[0]) c.emit({ id: 'firms', kind: 'weather', text: `${fires.length === 1 ? 'A satellite fire detection is' : fires.length + ' satellite fire detections are'} inside the city bounds.`, certainty: 'observed', lat: fires[0].lat, lon: fires[0].lon, weight: 0.75, evidence: fires.slice(0, 4), sources: ['firms-fires'] });
   } },
+  { id: 'sky', run(c) {
+    const a = c.env('aurora'); if (a?.kp >= 7) c.emit({ id: 'aurora', kind: 'sky', text: `Geomagnetic storm: Kp ${a.kp}. Aurora is possible low in the north if skies are dark and clear.`, certainty: 'inferred', weight: 0.9, sources: ['space-weather'] });
+  } },
+  { id: 'holiday', run(c) {
+    const today = c.events('community').find((e) => e.source === 'us-holidays' && e.start && e.start <= c.now && (e.end ?? e.start) >= c.now);
+    if (today) c.emit({ id: 'holiday:' + today.id, kind: 'city', text: `Today is ${today.title}.`, certainty: 'observed', weight: 0.4, evidence: [today], sources: ['us-holidays'] });
+  } },
 ];

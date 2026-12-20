@@ -33,7 +33,7 @@ Every item shows its source, its age, and whether it is *observed, estimated, sc
 Needs Node 22.12 or newer. Node 20.19 and later 20 releases also work.
 
 ```sh
-git clone https://github.com/fieldwisehq/living-chattanooga && cd living-chattanooga
+git clone https://github.com/twinfile/living-chattanooga && cd living-chattanooga
 npm install
 npm run bake      # needs uv; merges Tennessee and Georgia OSM, then builds the map
 npm run build
@@ -61,7 +61,7 @@ Three.js with hand-written shaders, one Node process, SQLite, server-sent events
 
 The records live in `cities/chattanooga/registry/` and `registry/engine.json`. Probe one with `CITY=chattanooga npm run probe -- '<id>' 10`.
 
-Chattanooga feeds in use: CARTA vehicle positions, stops and trip updates, weather at KCHA, the 48-hour forecast, radar, air quality, NWS alerts for Hamilton, Marion and Walker counties, storm reports from MRX and FFC, Tennessee River stage at NOAA gauge CHAT1, USGS creek gauges, Bike Chattanooga, mapped permits, TDOT SmartWay events, GDOT road events, FIRMS fire detections, a Safecast watch, and baked neighborhood areas. The bake lays USGS 3DEP LiDAR ground elevation over the worldwide elevation tiles where those rasters cover the city.
+Chattanooga feeds in use: CARTA vehicle positions, stops and trip updates, weather at KCHA, the 48-hour forecast, radar, air quality, NWS alerts for Hamilton, Marion and Walker counties, storm reports from MRX and FFC, Tennessee River stage at NOAA gauge CHAT1, USGS creek gauges, Bike Chattanooga, mapped permits, TDOT SmartWay events, GDOT road events, FIRMS fire detections, a Safecast watch, NOAA space weather, US holidays that apply in Tennessee or Georgia, and baked neighborhood areas. The bake lays USGS 3DEP LiDAR ground elevation over the worldwide elevation tiles where those rasters cover the city.
 
 Worldwide feeds: aircraft, ships, Open-Meteo, sky, earthquakes and iNaturalist.
 

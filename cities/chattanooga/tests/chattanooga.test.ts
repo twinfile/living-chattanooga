@@ -34,12 +34,19 @@ describe('feeds', () => {
   it('does not load Boston feed ids', async () => {
     const ids = (await loadAdapters()).map((a) => a.id);
     expect(ids.filter((id) => /boston|mbta|bluebikes|logan|kbos/i.test(id))).toEqual([]);
-    expect(ids).toEqual(expect.arrayContaining(['transit-carta', 'carta-stops', 'carta-trip-updates', 'weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'river-chat1', 'usgs-water', 'bike-chattanooga', 'gdot-events', 'safecast', 'firms-fires']));
+    expect(ids).toEqual(expect.arrayContaining(['transit-carta', 'carta-stops', 'carta-trip-updates', 'weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'river-chat1', 'usgs-water', 'bike-chattanooga', 'gdot-events', 'safecast', 'firms-fires', 'space-weather', 'us-holidays']));
   });
   it('keeps cameras restricted and 311 off the map', () => {
     const reg = loadRegistry();
     expect(reg.find((r) => r.id === 'tdot-cameras')?.status).toBe('restricted');
     expect(reg.find((r) => r.id === 'chattanooga-311')?.status).toBe('unavailable');
+  });
+  it('notices a strong geomagnetic storm and a holiday today', () => {
+    const now = Date.now(), s = new Store();
+    s.setEnv({ key: 'aurora', value: { kp: 7 }, t: now, source: 'space-weather', basis: 'observed' });
+    s.setEvents('us-holidays', '', [{ id: 'us-holidays:2026-12-25:Christmas Day', kind: 'community', source: 'us-holidays', title: 'Christmas Day', t: now, start: now - 3600e3, end: now + 3600e3, severity: 0, basis: 'scheduled', props: { allDay: true } }]);
+    new Intelligence(s, null, RULES).tick(now);
+    expect([...s.observations.values()].map((o) => o.id)).toEqual(expect.arrayContaining(['aurora', 'holiday:us-holidays:2026-12-25:Christmas Day']));
   });
   it('strips neighborhood contact fields from the bake file', () => {
     const g = JSON.parse(readFileSync(join(ROOT, 'cities/chattanooga/areas.geojson'), 'utf8'));

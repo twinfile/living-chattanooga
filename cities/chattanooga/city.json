@@ -73,9 +73,10 @@
       ", Overture Maps Foundation, USGS 3DEP. Transit: CARTA. Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " and ",
       ["adsb.lol", "https://adsb.lol/"], " (ODbL). Weather and water: NOAA, NWS, USGS, ", ["Open-Meteo", "https://open-meteo.com/"],
       " (CC BY 4.0), Iowa Environmental Mesonet, EPA AirNow. Bikes: Bike Chattanooga. Neighborhoods and permits: City of Chattanooga. Roads: TDOT SmartWay, GDOT. Science: ",
-      ["iNaturalist", "https://www.inaturalist.org/"], ", CelesTrak, NASA FIRMS, Safecast. "
+      ["iNaturalist", "https://www.inaturalist.org/"], ", CelesTrak, NASA FIRMS, Safecast, NOAA SWPC, ", ["Nager.Date", "https://date.nager.at/"], ". "
     ],
     "standing": "An independent experiment. Not affiliated with or endorsed by CARTA, the City of Chattanooga or any data provider. Not for navigation, safety or travel decisions."
   },
-  "repo": "https://github.com/fieldwisehq/living-chattanooga"
+  "repo": "https://github.com/twinfile/living-chattanooga",
+  "home": "https://chattanooga.maplogic.org"
 }
