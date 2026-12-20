@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
-import { loadRegistry, ROOT, tilesDir } from '../../../server/src/core/load.ts';
+import { loadRegistry, ROOT, tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { localTime } from '../../../server/src/core/adapter.ts';
 import { sunMoon, phenology } from '../../../web/src/engine/sky.ts';
 import { toX, toZ } from '../../../shared/geo.ts';
@@ -27,7 +27,7 @@ describe('sky', () => {
 });
 
 const city = tilesDir();
-describe.skipIf(!existsSync(city + '/meta.json'))('baked city', () => {
+describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== 'boston')('baked city', () => {
   const meta = existsSync(city + '/meta.json') ? JSON.parse(readFileSync(city + '/meta.json', 'utf8')) : null;
   it('has sane downtown buildings with real names', () => { const b = gunzipSync(readFileSync(city + '/b/0_0.bin.gz')), n = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + n).toString()); expect(b.subarray(0, 4).toString()).toBe('LBT2'); expect(head.names).toContain('Old State House'); expect(head.s.info[1] / 7).toBeGreaterThan(200); });
   it('puts Beacon Hill above the Back Bay', () => { const z = gunzipSync(readFileSync(city + '/height.bin.gz')), h = decodeHeight(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer, meta.gw, meta.gh), at = (lat: number, lon: number) => h[Math.round((-toZ(lat) - meta.gn0) / meta.cell) * meta.gw + Math.round((toX(lon) - meta.gx0) / meta.cell)] / 16; expect(at(42.3588, -71.0638)).toBeGreaterThan(18); expect(at(42.3505, -71.0810)).toBeLessThan(10); });
@@ -54,7 +54,8 @@ describe('the words about Boston', () => {
   });
   it('describes Boston the same way in the city file, the package and the README', () => {
     const d = JSON.parse(readFileSync(join(ROOT, 'cities/boston/city.json'), 'utf8')).description;
-    expect(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).description).toBe(d);
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    if (pkg.name === 'living-boston') expect(pkg.description).toBe(d);
     if (/^# Living Boston/.test(readme)) expect(readme.includes(`**${d}**`)).toBe(true);
   });
 });

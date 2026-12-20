@@ -1,9 +1,9 @@
 {
-  "name": "living-boston",
+  "name": "living-chattanooga",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "A miniature Boston that runs on the real city's data.",
+  "description": "A miniature Chattanooga that runs on the real city's live data, from the river to Lookout Mountain.",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
