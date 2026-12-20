@@ -61,7 +61,7 @@
     "picture": "Downtown Chattanooga, the Tennessee River and Lookout Mountain as a 3D miniature",
     "searchHint": "Try “Walnut Street Bridge”, “CARTA”, “CHA” or “river”.",
     "more": [
-      "Click a CARTA bus or a Bike Chattanooga dock to see where it is and what it is doing.",
+      "Click a CARTA bus, a CARTA stop or a Bike Chattanooga dock to see where it is and what it is doing.",
       "The river card follows the NOAA gauge at Chattanooga; the water in the scene rises and falls with that stage.",
       "Aircraft around Lovell Field and vessels on the Tennessee River come from the worldwide feeds, clipped to this city."
     ],
@@ -72,10 +72,10 @@
       "City form: ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
       ", Overture Maps Foundation, USGS 3DEP. Transit: CARTA. Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " and ",
       ["adsb.lol", "https://adsb.lol/"], " (ODbL). Weather and water: NOAA, NWS, USGS, ", ["Open-Meteo", "https://open-meteo.com/"],
-      " (CC BY 4.0). Bikes: Bike Chattanooga. Neighborhoods and permits: City of Chattanooga. Roads: TDOT SmartWay. Science: ",
-      ["iNaturalist", "https://www.inaturalist.org/"], ", CelesTrak. "
+      " (CC BY 4.0), Iowa Environmental Mesonet, EPA AirNow. Bikes: Bike Chattanooga. Neighborhoods and permits: City of Chattanooga. Roads: TDOT SmartWay, GDOT. Science: ",
+      ["iNaturalist", "https://www.inaturalist.org/"], ", CelesTrak, NASA FIRMS, Safecast. "
     ],
     "standing": "An independent experiment. Not affiliated with or endorsed by CARTA, the City of Chattanooga or any data provider. Not for navigation, safety or travel decisions."
   },
-  "repo": "https://github.com/westlane/living-chattanooga"
+  "repo": "https://github.com/fieldwisehq/living-chattanooga"
 }

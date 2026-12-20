@@ -21,9 +21,9 @@ It began as a question: what would a city look like if its open data were not a 
 
 - **A real place.** Buildings, streets, rail, the Tennessee River, Lookout Mountain, Signal Mountain and CHA come from OpenStreetMap, Overture Maps and USGS elevation, baked for greater Chattanooga, including the Georgia side of Lookout.
 - **Real motion.** CARTA buses move where they are. Aircraft around Lovell Field and vessels on the river come from the worldwide feeds. Bike Chattanooga docks fill and empty with the live station list.
-- **Real conditions.** Sun, moon, cloud, rain, snow, visibility and wind shape the scene. The river in the model rises and falls with the NOAA gauge at Chattanooga.
+- **Real conditions.** Sun, moon, cloud, rain, snow, visibility and wind shape the scene. The 48-hour forecast, precipitation radar and air quality follow the same live feeds. The river in the model rises and falls with the NOAA gauge at Chattanooga.
 - **A city that notices things.** Rules read across sources: the river at action or flood stage, an NWS warning, gusts at Lovell Field. Each note says whether it is observed and what it rests on.
-- **Neighborhoods, permits and roads.** Association areas, mapped city permits and TDOT SmartWay events sit on the map. TDOT cameras stay off: they need a signed video agreement. The 311 CSV is delayed and lists street addresses, so it is not mapped.
+- **Neighborhoods, permits and roads.** Association areas, mapped city permits, TDOT SmartWay events and GDOT events on the Georgia side sit on the map. CARTA stops show predicted arrivals. TDOT cameras stay off: they need a signed video agreement. The 311 CSV is delayed and lists street addresses, so it is not mapped. Satellite fire detections appear when a pass sees one inside the city. Safecast is watched and drawn only if a current local reading appears.
 - **Also:** search, neighborhoods, saved views, weather and time previews, playback, ambient mode, source health.
 
 Every item shows its source, its age, and whether it is *observed, estimated, scheduled, historical* or *simulated*.
@@ -33,7 +33,7 @@ Every item shows its source, its age, and whether it is *observed, estimated, sc
 Needs Node 22.12 or newer. Node 20.19 and later 20 releases also work.
 
 ```sh
-git clone https://github.com/westlane/living-chattanooga && cd living-chattanooga
+git clone https://github.com/fieldwisehq/living-chattanooga && cd living-chattanooga
 npm install
 npm run bake      # needs uv; merges Tennessee and Georgia OSM, then builds the map
 npm run build
@@ -61,7 +61,7 @@ Three.js with hand-written shaders, one Node process, SQLite, server-sent events
 
 The records live in `cities/chattanooga/registry/` and `registry/engine.json`. Probe one with `CITY=chattanooga npm run probe -- '<id>' 10`.
 
-Chattanooga feeds in use: CARTA vehicle positions, weather at KCHA, NWS alerts for Hamilton, Marion and Walker counties, storm reports from MRX and FFC, Tennessee River stage at NOAA gauge CHAT1, USGS creek gauges, Bike Chattanooga, mapped permits, TDOT SmartWay events, and baked neighborhood areas.
+Chattanooga feeds in use: CARTA vehicle positions, stops and trip updates, weather at KCHA, the 48-hour forecast, radar, air quality, NWS alerts for Hamilton, Marion and Walker counties, storm reports from MRX and FFC, Tennessee River stage at NOAA gauge CHAT1, USGS creek gauges, Bike Chattanooga, mapped permits, TDOT SmartWay events, GDOT road events, FIRMS fire detections, a Safecast watch, and baked neighborhood areas. The bake lays USGS 3DEP LiDAR ground elevation over the worldwide elevation tiles where those rasters cover the city.
 
 Worldwide feeds: aircraft, ships, Open-Meteo, sky, earthquakes and iNaturalist.
 
@@ -83,7 +83,7 @@ Drag to pan, right-drag to turn and tilt, scroll to zoom. On touch, pinch and tw
 ## Known limits
 
 - Building heights come from mapped values or from the kind of building. Trees, lit windows and some street detail are stylized.
-- CARTA vehicles follow GTFS-realtime. The Incline is drawn from OpenStreetMap; its cars appear only if they are in the vehicle feed.
+- CARTA vehicles follow GTFS-realtime. Stop arrivals come from trip updates. The Incline is drawn from OpenStreetMap; its cars appear only if they are in the vehicle feed.
 - River stage is the NOAA gauge at Chattanooga, not a survey of every bank.
 - No TDOT cameras, and no live 311 map.
 

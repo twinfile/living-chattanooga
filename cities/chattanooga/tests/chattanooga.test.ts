@@ -34,7 +34,7 @@ describe('feeds', () => {
   it('does not load Boston feed ids', async () => {
     const ids = (await loadAdapters()).map((a) => a.id);
     expect(ids.filter((id) => /boston|mbta|bluebikes|logan|kbos/i.test(id))).toEqual([]);
-    expect(ids).toEqual(expect.arrayContaining(['transit-carta', 'weather-now', 'nws-alerts', 'river-chat1', 'usgs-water', 'bike-chattanooga']));
+    expect(ids).toEqual(expect.arrayContaining(['transit-carta', 'carta-stops', 'carta-trip-updates', 'weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'river-chat1', 'usgs-water', 'bike-chattanooga', 'gdot-events', 'safecast', 'firms-fires']));
   });
   it('keeps cameras restricted and 311 off the map', () => {
     const reg = loadRegistry();

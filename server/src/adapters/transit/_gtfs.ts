@@ -39,6 +39,29 @@ export function vehiclePositions(buf: Buffer): { t?: number; vehicles: RtVehicle
   return { t: t ? t * 1000 : undefined, vehicles };
 }
 
+export interface RtStopTime { stop: string; t?: number; delay?: number }
+export interface RtTripUpdate { trip?: string; route?: string; dir?: number; vehicle?: string; t?: number; stops: RtStopTime[] }
+/** GTFS-realtime TripUpdates. Arrival time wins; otherwise departure. */
+export function tripUpdates(buf: Buffer): { t?: number; trips: RtTripUpdate[] } {
+  const feed = pb(buf), head = msg(feed, 1), trips: RtTripUpdate[] = [];
+  for (const e of feed.get(2) ?? []) {
+    if (!Buffer.isBuffer(e)) continue;
+    const tu = msg(pb(e), 3); if (!tu) continue;
+    const trip = msg(tu, 1), veh = msg(tu, 3), stops: RtStopTime[] = [];
+    for (const raw of tu.get(2) ?? []) {
+      if (!Buffer.isBuffer(raw)) continue;
+      const stu = pb(raw), stop = str(stu, 4); if (!stop) continue;
+      const arr = msg(stu, 2), dep = msg(stu, 3), when = num(arr, 2) ?? num(dep, 2);
+      stops.push({ stop, t: when ? when * 1000 : undefined, delay: num(arr, 1) ?? num(dep, 1) });
+    }
+    if (!stops.length) continue;
+    const ts0 = num(tu, 4);
+    trips.push({ trip: str(trip, 1), route: str(trip, 5), dir: num(trip, 6), vehicle: str(veh, 1), t: ts0 ? ts0 * 1000 : undefined, stops });
+  }
+  const t = num(head, 3);
+  return { t: t ? t * 1000 : undefined, trips };
+}
+
 /** Read selected files from a GTFS zip (central directory, stored or deflated; no zip64). */
 export function unzip(buf: Buffer, names: string[]): Record<string, string> {
   const out: Record<string, string> = {};

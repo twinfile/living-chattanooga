@@ -5,10 +5,11 @@ set -e
 : "${ROOT:?run this with: npm run bake}"; cd "$ROOT"
 export PATH="$HOME/.local/bin:$PATH"
 B=tools/bake
-mkdir -p "$G/osm" "$G/overture" "$G/ras" "$G/misc" "$OUT" "$ROOT/data"
+mkdir -p "$G/osm" "$G/overture" "$G/ras" "$G/ras3dep" "$G/misc" "$OUT" "$ROOT/data"
 V=$ROOT/.geo/venv-world
 [ -x "$V/bin/python" ] || { uv venv -q --python 3.12 "$V"; uv pip install -q --python "$V/bin/python" -r $B/requirements.txt; }
 PY=$V/bin/python
+[ -n "$(ls "$G/ras3dep"/*dtm*.tif 2>/dev/null)" ] || "$PY" cities/chattanooga/bake/fetch_3dep.py "$G/ras3dep"
 get() { [ -s "$2" ] || { echo "downloading $1"; curl -fSL --retry 3 -o "$2.part" "$1" && mv "$2.part" "$2"; }; }
 get https://download.geofabrik.de/north-america/us/tennessee-latest.osm.pbf "$G/osm/tennessee.osm.pbf"
 get https://download.geofabrik.de/north-america/us/georgia-latest.osm.pbf "$G/osm/georgia.osm.pbf"
