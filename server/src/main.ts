@@ -17,6 +17,7 @@ import { CITY } from '../../shared/city.ts';
 import { Runner } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
+import { SOURCES, fill, withQuery } from '@twinfile/feeds';
 import { Intelligence } from './intel/engine.ts';
 
 loadEnv(); installLog(); startWatchdog();
@@ -232,17 +233,17 @@ async function wiki(req: IncomingMessage, res: ServerResponse, rel: string) {
   try {
     if (m[2] === 'jpg') {
       if (!file) { res.writeHead(404, { 'cache-control': 'public, max-age=86400' }).end(); return; }
-      const out = await relay.run(async () => { const r = await get('https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=640'); if (!r.ok) return null; const b = Buffer.from(await r.arrayBuffer()), type = b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : ''; return type && b.length <= 4e6 ? { type, b } : null; });
+      const out = await relay.run(async () => { const r = await get(withQuery(fill(SOURCES.commons.filePath, { file }), { width: 640 })); if (!r.ok) return null; const b = Buffer.from(await r.arrayBuffer()), type = b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : ''; return type && b.length <= 4e6 ? { type, b } : null; });
       if (!out) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
       res.writeHead(200, { 'content-type': out.type, 'content-length': String(out.b.length), 'cache-control': 'public, max-age=2592000', 'x-content-type-options': 'nosniff' }).end(out.b); return;
     }
     let k = wikiKept.get(m[1]);
     if (!k || Date.now() - k.t > 864e5) {
-      const v: any = { name: title ?? null, text: null, about: null, url: null, picture: !!file, by: null, licence: null, page: file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')) : null };
+      const v: any = { name: title ?? null, text: null, about: null, url: null, picture: !!file, by: null, licence: null, page: file ? fill(SOURCES.commons.filePage, { file: file.replace(/ /g, '_') }) : null };
       const plain = (h: unknown) => String(h ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
       await relay.run(async () => {
-        if (title) { const r = await get('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_'))); if (r.ok) { const j: any = await r.json(); v.text = typeof j.extract === 'string' ? j.extract.slice(0, 1400) : null; v.about = typeof j.description === 'string' ? j.description.slice(0, 160) : null; v.url = j.content_urls?.desktop?.page ?? null; } }
-        if (file) { const r = await get('https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata&titles=' + encodeURIComponent('File:' + file)); if (r.ok) { const j: any = await r.json(), e = (Object.values(j.query?.pages ?? {})[0] as any)?.imageinfo?.[0]?.extmetadata; v.by = plain(e?.Artist?.value) || null; v.licence = plain(e?.LicenseShortName?.value) || null; } }
+        if (title) { const r = await get(fill(SOURCES.wikipedia.restSummary, { title: title.replace(/ /g, '_') })); if (r.ok) { const j: any = await r.json(); v.text = typeof j.extract === 'string' ? j.extract.slice(0, 1400) : null; v.about = typeof j.description === 'string' ? j.description.slice(0, 160) : null; v.url = j.content_urls?.desktop?.page ?? null; } }
+        if (file) { const r = await get(withQuery(SOURCES.commons.api, { action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'extmetadata', titles: 'File:' + file })); if (r.ok) { const j: any = await r.json(), e = (Object.values(j.query?.pages ?? {})[0] as any)?.imageinfo?.[0]?.extmetadata; v.by = plain(e?.Artist?.value) || null; v.licence = plain(e?.LicenseShortName?.value) || null; } }
       });
       if (!v.text && !v.picture) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
       if (wikiKept.size > 400) wikiKept.delete(wikiKept.keys().next().value!); wikiKept.set(m[1], (k = { t: Date.now(), v }));

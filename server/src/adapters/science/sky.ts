@@ -1,4 +1,5 @@
-import { defineAdapter, ts, localDate, localOffsetMs } from '../../core/adapter.ts';
+import { celestrakElements, jplCloseApproaches, SOURCES } from '@twinfile/feeds';
+import { defineAdapter, localDate, localOffsetMs } from '../../core/adapter.ts';
 import { CENTER, type CityEvent, type Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { HM, LOCALE } from '../../../../shared/units.ts';
@@ -24,10 +25,9 @@ const celestrak = defineAdapter({
   async poll(ctx) {
     const now = Date.now();
     if (!sats.length || now - satsAt > 6 * 3600e3) {
-      let raw = ctx.cacheGet<any[]>('gp');
+      let raw = ctx.cacheGet<Record<string, unknown>[]>('gp');
       if (!raw) {
-        raw = [];
-        for (const g of ['stations', 'visual']) raw.push(...await ctx.json(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=json`, { timeoutMs: 40000 }));
+        raw = (await celestrakElements({ groups: ['stations', 'visual'], timeoutMs: 40_000 })).map((row) => row.raw);
         ctx.cacheSet('gp', raw, 6 * 3600e3);
       }
       const seen = new Set<number>(), list: typeof sats = [];
@@ -78,7 +78,7 @@ function findPasses(now: number): CityEvent[] {
         id: `celestrak:pass-${id}-${Math.round(max.t / 600e3)}`, kind: 'satellite-pass', source: 'celestrak', basis: 'estimated', severity: visible && best.el >= 40 ? 1 : 0, t: s.el.epoch, start: rise, end: set, expires: set + 10 * 60e3,
         title: visible ? `${FAMOUS[id]} visible ${clock(seenFrom)}, up to ${Math.round(best.el)}° high` : `${FAMOUS[id]} passes overhead unseen, ${clock(max.t)}`,
         detail: visible ? `Rises in the ${dir(a.az)} at ${clock(rise)}, highest (${Math.round(max.el)}°) in the ${dir(max.az)} at ${clock(max.t)}, sets in the ${dir(z.az)} at ${clock(set)}.${seenFrom > rise + 10e3 ? ' Emerges from Earth’s shadow on the way.' : ''}${seenTo < set - 10e3 ? ' Fades into Earth’s shadow before setting.' : ''}` : `Peak ${Math.round(max.el)}° in the ${dir(max.az)}. ${sunEl(max.t) > -6 ? 'The sky is too bright to see it.' : 'It is in Earth’s shadow.'}`,
-        place: SKY, url: id === 25544 ? 'https://spotthestation.nasa.gov/' : undefined,
+        place: SKY, url: id === 25544 ? String(SOURCES.spotTheStation.page) : undefined,
         props: { norad: id, visible, rise: { t: rise, az: R1(a.az), el: H }, max: { t: max.t, az: R1(max.az), el: R1(max.el), rangeKm: Math.round(max.range) }, set: { t: set, az: R1(z.az), el: H }, ...(visible ? { seen: { from: seenFrom, to: seenTo, bestEl: R1(best.el) } } : {}), track },
       });
     }
@@ -159,12 +159,11 @@ const neo = defineAdapter({
   id: 'jpl-close-approaches',
   intervalMs: 6 * 3600e3,
   async poll(ctx) {
-    const d = await ctx.json('https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B14&dist-max=0.05&sort=date'), ix = (n: string) => d.fields.indexOf(n), LD = 0.00256955529, now = Date.now(), ev: CityEvent[] = [];
-    for (const r of d.data ?? []) {
-      const m = /^(\d{4})-(\w{3})-(\d\d) (\d\d):(\d\d)/.exec(r[ix('cd')]); if (!m) continue;
-      const t = Date.UTC(+m[1], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(m[2]), +m[3], +m[4], +m[5]) - 69e3, au = +r[ix('dist')], h = +r[ix('h')], lo = Math.round((1329e3 / Math.sqrt(0.25)) * 10 ** (-h / 5)), hi = Math.round((1329e3 / Math.sqrt(0.05)) * 10 ** (-h / 5));
+    const rows = await jplCloseApproaches({ days: 14, distMaxAu: 0.05 }), LD = 0.00256955529, now = Date.now(), ev: CityEvent[] = [];
+    for (const r of rows) {
+      const t = r.t, au = r.distAu, h = r.absMag ?? 99, lo = Math.round((1329e3 / Math.sqrt(0.25)) * 10 ** (-h / 5)), hi = Math.round((1329e3 / Math.sqrt(0.05)) * 10 ** (-h / 5));
       if ((au > LD * 1.5 && h > 22) || t < now - 3600e3) continue;
-      ev.push({ id: 'jpl-close-approaches:' + r[ix('des')].replace(/\s/g, '-') + '-' + localDate(t), kind: 'astronomy', source: 'jpl-close-approaches', title: `Asteroid ${r[ix('des')]} passes ${R1(au / LD)} lunar distances away, ${day(t)}`, detail: `Roughly ${lo} to ${hi} m across (from its brightness), moving ${R1(+r[ix('v_rel')])} km/s. No danger.`, t: now - (now % 864e5), start: t, end: t + 3600e3, severity: au < LD * 0.5 ? 1 : 0, basis: 'estimated', url: 'https://cneos.jpl.nasa.gov/ca/', expires: t + 12 * 36e5, props: { lunarDistances: R1(au / LD), uncertainty: r[ix('t_sigma_f')] } });
+      ev.push({ id: 'jpl-close-approaches:' + r.designation.replace(/\s/g, '-') + '-' + localDate(t), kind: 'astronomy', source: 'jpl-close-approaches', title: `Asteroid ${r.designation} passes ${R1(au / LD)} lunar distances away, ${day(t)}`, detail: `Roughly ${lo} to ${hi} m across (from its brightness), moving ${R1(r.relSpeedKms ?? 0)} km/s. No danger.`, t: now - (now % 864e5), start: t, end: t + 3600e3, severity: au < LD * 0.5 ? 1 : 0, basis: 'estimated', url: SOURCES.jpl.closeApproachPage, expires: t + 12 * 36e5, props: { lunarDistances: R1(au / LD), uncertainty: r.uncertainty } });
     }
     ctx.setEvents(ev);
   },
