@@ -1,15 +1,15 @@
+import { gtfsRoutes, tripUpdates } from '@twinfile/feeds';
 import type { Basis } from '../../../../shared/model.ts';
 import type { AdapterContext } from '../../../../server/src/core/adapter.ts';
-import { tripUpdates, gtfsRoutes } from '../../../../server/src/adapters/transit/_gtfs.ts';
-import { GTFS, TRIP_UPDATES, type CachedTrips } from './trip-updates.ts';
+import type { CachedTrips } from './trip-updates.ts';
 
 export interface Prediction { route: string; name: string; color: string; headsign: string; dir: number; minutes: number | null; t: number | null; status: string; vehicle?: string; basis: Basis }
 
 async function feed(ctx: AdapterContext): Promise<CachedTrips> {
   const hit = ctx.cacheGet<CachedTrips>('trips');
   if (hit && Date.now() - hit.t < 25e3) return hit;
-  const d = tripUpdates(await ctx.buffer(TRIP_UPDATES, { timeoutMs: 12000 }));
-  const routes = ctx.cacheGet<CachedTrips>('trips')?.routes ?? await ctx.buffer(GTFS, { timeoutMs: 60000 }).then(gtfsRoutes).catch(() => ({}));
+  const d = await tripUpdates({ agency: 'carta', timeoutMs: 12_000 });
+  const routes = ctx.cacheGet<CachedTrips>('trips')?.routes ?? await gtfsRoutes({ agency: 'carta', timeoutMs: 60_000 }).catch(() => ({}));
   const next = { t: d.t ?? Date.now(), trips: d.trips, routes };
   ctx.cacheSet('trips', next, 90e3);
   return next;
@@ -32,7 +32,5 @@ export async function stopPredictions(ctx: AdapterContext, stopId: string, limit
       });
     }
   }
-  return out.sort((a, b) => (a.t ?? 0) - (b.t ?? 0)).slice(0, limit);
+  return out.sort((a, b) => (a.minutes ?? 1e9) - (b.minutes ?? 1e9)).slice(0, limit);
 }
-
-export const PREDICTIONS = { adapter: 'carta-trip-updates', run: (ctx: AdapterContext, stop: string) => stopPredictions(ctx, stop) };

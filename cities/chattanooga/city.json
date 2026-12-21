@@ -24,18 +24,23 @@
     ]
   },
   "feeds": {
-    "weather": { "station": "KCHA" },
-    "alerts": { "zones": ["TNC065", "TNZ099", "TNZ098", "GAC047", "GAZ003"], "officeUrl": "https://www.weather.gov/mrx/" },
+    "weather": {
+      "station": "KCHA",
+      "climateStation": "KCHA",
+      "climateLabel": "Lovell Field",
+      "normalsStation": "CHAthr 9",
+      "normalsLabel": "Chattanooga (NWS climate record)",
+      "recordsFromYear": 1890,
+      "airnow": { "state": "TN", "areas": ["Chattanooga"], "label": "Chattanooga" },
+      "airSource": "EPA AirNow (Chattanooga), with CAMS model concentrations via Open-Meteo",
+      "radar": { "west": -85.90, "south": 34.70, "east": -84.70, "north": 35.45 }
+    },
+    "alerts": { "zones": ["TNC065", "TNZ099", "TNZ098", "GAC047", "GAZ003"], "office": "mrx", "stormOffices": ["MRX", "FFC"] },
     "space": { "auroraKp": 7 },
     "holidays": { "country": "US", "counties": ["US-TN", "US-GA"] }
   },
   "transit": [
-    {
-      "id": "carta",
-      "name": "CARTA",
-      "vehicles": "https://gocarta.s3.us-east-2.amazonaws.com/public/gtfs-rt/VehiclePositions.pb",
-      "gtfs": "https://raw.githubusercontent.com/gocarta/gtfs/refs/heads/master/gtfs_current.zip"
-    }
+    { "id": "carta", "name": "CARTA" }
   ],
   "units": "us",
   "seasons": "north",

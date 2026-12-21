@@ -1,4 +1,5 @@
-import { csv, distM, type AdapterContext } from '../../core/adapter.ts';
+import { ourAirports, vrsAirlineRoutes, vrsAirlines } from '@twinfile/feeds';
+import { distM, type AdapterContext } from '../../core/adapter.ts';
 import { AIRLINE } from './_privacy.ts';
 import { AIRPORT } from './_runways.ts';
 
@@ -6,7 +7,6 @@ import { AIRPORT } from './_runways.ts';
  * Callsign → route from Virtual Radar Server's standing data (CC0), one CSV per airline, and airport names from OurAirports
  * (public domain). Community-maintained schedules: every leg is checked against where the aircraft actually is before use.
  */
-const VRS = 'https://raw.githubusercontent.com/vradarserver/standing-data/main';
 type Airport = [iata: string, city: string, lat: number, lon: number];
 export interface Leg { from: string; to: string; fromIata: string; toIata: string }
 
@@ -17,20 +17,17 @@ let busy = false, lastFetch = 0;
 async function load(ctx: AdapterContext, want: string | undefined) {
   airports ??= ctx.cacheGet('airports'); airlines ??= ctx.cacheGet('airlines');
   if (!airlines) {
-    const rows = csv(await ctx.text(`${VRS}/airlines/schema-01/airlines.csv`));
-    ctx.cacheSet('airlines', airlines = Object.fromEntries(rows.filter((r) => /^[A-Z]{3}$/.test(r.ICAO)).map((r) => [r.ICAO, r.Name])), 30 * 86400e3); return;
+    airlines = await vrsAirlines();
+    ctx.cacheSet('airlines', airlines, 30 * 86400e3); return;
   }
   if (!airports) {
-    const rows = csv(await ctx.text('https://davidmegginson.github.io/ourairports-data/airports.csv', { timeoutMs: 60e3 }));
-    airports = {};
-    for (const r of rows) if (/^(large|medium)_airport$/.test(r.type) && r.iata_code && r.ident.length === 4)
-      airports[r.icao_code || r.ident] = [r.iata_code, r.municipality.replace(/\s*\(.*/, '') || r.name, +(+r.latitude_deg).toFixed(3), +(+r.longitude_deg).toFixed(3)];
+    const rows = await ourAirports({ timeoutMs: 60e3 });
+    airports = Object.fromEntries(Object.values(rows).map((r) => [r.icao, [r.iata, r.city, r.lat, r.lon]]));
     ctx.cacheSet('airports', airports, 30 * 86400e3); return;
   }
   if (!want) return;
   tried.set(want, Date.now());
-  const rows = csv(await ctx.text(`${VRS}/routes/schema-01/${want[0]}/${want}-all.csv`));
-  const m = Object.fromEntries(rows.map((r) => [r.Callsign, r.AirportCodes])); routes.set(want, m);
+  const m = await vrsAirlineRoutes({ icao: want }); routes.set(want, m);
   ctx.cacheSet('routes:' + want, m, 7 * 86400e3);
 }
 

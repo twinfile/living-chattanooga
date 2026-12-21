@@ -123,7 +123,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "MRX last 24 h returned 349 reports nationwide for that office; adapter keeps those inside bounds." },
     "limitations": "Spotter reports, not a complete census of damage.",
-    "adapter": "cities/chattanooga/adapters/env/alerts.ts"
+    "adapter": "server/src/adapters/env/storm-reports.ts"
   },
   {
     "id": "river-chat1",
@@ -333,7 +333,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "Open-Meteo hourly forecast and KCHA climate history are available for Lovell Field." },
     "limitations": "Forecast values are model output. ACIS reports M until the day closes; the model fills those.",
-    "adapter": "cities/chattanooga/adapters/env/weather.ts"
+    "adapter": "server/src/adapters/env/forecast.ts"
   },
   {
     "id": "climate-normals",
@@ -354,7 +354,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "CHAthr 9 returned a normal high of 52 F and low of 35 F for Dec 20; records 74 F in 1978 and 8 F in 1901." },
     "limitations": "Threaded area record, not a single station move history like Boston Logan.",
-    "adapter": "cities/chattanooga/adapters/env/weather.ts"
+    "adapter": "server/src/adapters/env/forecast.ts"
   },
   {
     "id": "air-quality",
@@ -375,7 +375,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "AirNow observed Chattanooga PM2.5 AQI 53 Moderate at 15:00 EST." },
     "limitations": "Official AQI is area-wide; concentrations are modelled. Station readings are a separate feed.",
-    "adapter": "cities/chattanooga/adapters/env/weather.ts"
+    "adapter": "server/src/adapters/env/forecast.ts"
   },
   {
     "id": "airnow-monitors",
@@ -396,7 +396,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "npm run probe: 1 sensor. Siskin Dr 470654002 at 35.051006,-85.292867, PM2.5 7.5 µg/m³ at 20:00 GMT." },
     "limitations": "Preliminary AirNow values, not regulatory AQS data. A listed site is drawn only when the hourly file has a pollutant reading newer than 6 hours.",
-    "adapter": "cities/chattanooga/adapters/env/airnow-monitors.ts"
+    "adapter": "server/src/adapters/env/airnow-monitors.ts"
   },
   {
     "id": "radar",
@@ -417,7 +417,7 @@
     "status": "integrated",
     "tested": { "at": "2026-12-20", "result": "IEM composite metadata endpoint is the same live source Boston uses." },
     "limitations": "WMS-T images have no CORS header, so the page loads them through the local image relay.",
-    "adapter": "cities/chattanooga/adapters/env/weather.ts"
+    "adapter": "server/src/adapters/env/forecast.ts"
   },
   {
     "id": "safecast",

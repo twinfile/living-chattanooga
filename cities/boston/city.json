@@ -21,12 +21,6 @@
       ["15R", 42.3742981, -71.01789856, "33L", 42.354599, -70.9916]
     ]
   },
-  "feeds": {
-    "weather": { "station": "KBOS" },
-    "alerts": { "zones": ["MAZ005", "MAZ006", "MAZ007", "MAZ013", "MAZ014", "MAZ015", "MAZ016", "MAZ018", "MAZ019", "MAC009", "MAC017", "MAC021", "MAC023", "MAC025", "ANZ230", "ANZ231", "ANZ251"], "officeUrl": "https://www.weather.gov/box/" },
-    "space": { "auroraKp": 6 },
-    "holidays": { "country": "US", "counties": ["US-MA"] }
-  },
   "view": {
     "open": { "x": 260, "z": -400, "dist": 4300, "az": 58, "tilt": 24 },
     "openPhone": { "x": 250, "z": -420, "dist": 5600, "az": 52, "tilt": 27 }

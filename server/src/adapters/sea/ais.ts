@@ -1,10 +1,10 @@
 import WebSocket from 'ws';
-import { defineAdapter, ts } from '../../core/adapter.ts';
+import { AISSTREAM_URL, aisHubVessels, aisStreamSubscribe, openWatersVessels, parseAisStreamMessage } from '@twinfile/feeds';
+import { defineAdapter } from '../../core/adapter.ts';
 import type { Entity } from '../../../../shared/model.ts';
-import { claim, clean, Fleet, isTransitBoat, SEA, type Fix } from './_ais.ts';
+import { claim, Fleet, isTransitBoat, SEA } from './_ais.ts';
 
-const [S, W, N, E] = SEA;
-const dims = (d: any) => d ? { length: (d.A ?? 0) + (d.B ?? 0) || undefined, beam: (d.C ?? 0) + (d.D ?? 0) || undefined } : {};
+const BOUNDS = { south: SEA[0], west: SEA[1], north: SEA[2], east: SEA[3] };
 
 /** Live AIS from volunteer shore stations over a websocket. */
 const aisstream = defineAdapter({
@@ -15,7 +15,7 @@ const aisstream = defineAdapter({
   stream: (ctx) => new Promise<void>((resolve, reject) => {
     const fleet = new Fleet('aisstream', ctx), out = new Map<string, Entity>();
     let last = Date.now(), subscribed = false;
-    const ws = new WebSocket('wss://stream.aisstream.io/v0/stream', { perMessageDeflate: true, handshakeTimeout: 15e3, maxPayload: 1 << 20 });
+    const ws = new WebSocket(AISSTREAM_URL, { perMessageDeflate: true, handshakeTimeout: 15e3, maxPayload: 1 << 20 });
     const end = (e?: Error) => { clearInterval(tick); ctx.signal.removeEventListener('abort', stop); ws.removeAllListeners(); ws.on('error', () => {}); ws.terminate(); fleet.save(true); e ? reject(e) : resolve(); };
     const stop = () => end();
     const tick = setInterval(() => {
@@ -24,31 +24,23 @@ const aisstream = defineAdapter({
       if (Date.now() - last > 5 * 60e3) end(new Error('no AIS messages for 5 minutes'));
     }, 2000);
     ctx.signal.addEventListener('abort', stop);
-    ws.on('open', () => ws.send(JSON.stringify({
-      APIKey: ctx.secret('AISSTREAM_API_KEY'), BoundingBoxes: [[[S, W], [N, E]]],
-      FilterMessageTypes: ['PositionReport', 'StandardClassBPositionReport', 'ExtendedClassBPositionReport', 'ShipStaticData', 'StaticDataReport'],
-    })));
+    ws.on('open', () => ws.send(JSON.stringify(aisStreamSubscribe(BOUNDS, ctx.secret('AISSTREAM_API_KEY')!))));
     ws.on('error', (e) => end(new Error('aisstream: ' + e.message)));
     ws.on('close', (code) => end(new Error(`aisstream closed (${code})${subscribed ? '' : ' before accepting the subscription'}`)));
     ws.on('message', (raw) => {
-      let m: any; try { m = JSON.parse(raw.toString()); } catch { return; }
-      if (m.error) return end(new Error('aisstream: ' + String(m.error).slice(0, 120)));
+      let parsed: unknown; try { parsed = JSON.parse(raw.toString()); } catch { return; }
+      const m = parseAisStreamMessage(parsed);
+      if (!m) return;
+      if ('error' in m) return end(new Error('aisstream: ' + m.error));
       last = Date.now(); subscribed = true; ctx.alive();
-      if (!m.MetaData || !m.Message) return;
-      const meta = m.MetaData, b = m.Message[m.MessageType]; if (!b || b.Valid === false) return;
-      const mmsi = String(meta.MMSI ?? b.UserID).padStart(9, '0');
-      const t = Math.min(ts(String(meta.time_utc ?? '').replace(/^(\S+) (\d\d:\d\d:\d\d)(\.\d{1,3})?\d* .*$/, '$1T$2$3Z')) ?? Date.now(), Date.now());
-      if (m.MessageType === 'ShipStaticData') fleet.learn(mmsi, { name: clean(b.Name), type: b.Type, ...dims(b.Dimension), dest: clean(b.Destination), call: clean(b.CallSign), imo: b.ImoNumber, draught: b.MaximumStaticDraught });
-      else if (m.MessageType === 'StaticDataReport') {
-        if (b.ReportA?.Valid) fleet.learn(mmsi, { name: clean(b.ReportA.Name) });
-        if (b.ReportB?.Valid) fleet.learn(mmsi, { type: b.ReportB.ShipType, call: clean(b.ReportB.CallSign), ...dims(b.ReportB.Dimension) });
-      } else {
-        if (m.MessageType === 'ExtendedClassBPositionReport') fleet.learn(mmsi, { name: clean(b.Name), type: b.Type, ...dims(b.Dimension) });
-        else if (!fleet.statics.get(mmsi)?.name && clean(meta.ShipName)) fleet.learn(mmsi, { name: clean(meta.ShipName) });
-        const fix: Fix = { mmsi, lat: b.Latitude, lon: b.Longitude, sog: b.Sog, cog: b.Cog, hdg: b.TrueHeading, nav: m.MessageType === 'PositionReport' ? b.NavigationalStatus : undefined, t };
-        const e = fleet.entity(fix);
-        if (e && claim(mmsi, 'aisstream', t)) out.set(e.id, e);
+      if (m.kind === 'static') {
+        fleet.learn(m.mmsi, { name: m.name, type: m.type, length: m.length, beam: m.beam, dest: m.dest, call: m.callsign, imo: m.imo, draught: m.draught });
+        return;
       }
+      if (m.lat == null || m.lon == null) return;
+      if (!fleet.statics.get(m.mmsi)?.name && m.name) fleet.learn(m.mmsi, { name: m.name, type: m.type, length: m.length, beam: m.beam });
+      const e = fleet.entity({ mmsi: m.mmsi, lat: m.lat, lon: m.lon, sog: m.sog, cog: m.cog, hdg: m.heading, nav: m.nav, t: m.t });
+      if (e && claim(m.mmsi, 'aisstream', m.t)) out.set(e.id, e);
     });
   }),
 });
@@ -59,15 +51,12 @@ const aishub = defineAdapter({
   intervalMs: 90e3,
   requires: ['AISHUB_USERNAME'],
   async poll(ctx) {
-    const q = new URLSearchParams({ username: ctx.secret('AISHUB_USERNAME')!, format: '1', output: 'json', compress: '0', interval: '30', latmin: String(S), latmax: String(N), lonmin: String(W), lonmax: String(E) });
-    const d = await ctx.json('https://data.aishub.net/ws.php?' + q), head = d?.[0];
-    if (!head || head.ERROR) throw new Error('AISHub: ' + String(head?.ERROR_MESSAGE ?? 'unexpected response').slice(0, 120));
+    const rows = await aisHubVessels({ bounds: BOUNDS, username: ctx.secret('AISHUB_USERNAME')! });
     const fleet = new Fleet('aishub', ctx), list: Entity[] = [];
-    for (const v of d[1] ?? []) {
-      const mmsi = String(v.MMSI).padStart(9, '0'), t = ts(v.TIME); if (!t) continue;
-      fleet.learn(mmsi, { name: clean(v.NAME), type: +v.TYPE || undefined, length: (+v.A + +v.B) || undefined, beam: (+v.C + +v.D) || undefined, dest: clean(v.DEST), call: clean(v.CALLSIGN), imo: +v.IMO || undefined, draught: +v.DRAUGHT || undefined });
-      const e = fleet.entity({ mmsi, lat: +v.LATITUDE, lon: +v.LONGITUDE, sog: +v.SOG, cog: +v.COG, hdg: +v.HEADING, nav: v.NAVSTAT == null ? undefined : +v.NAVSTAT, t });
-      if (e && claim(mmsi, 'aishub', t)) list.push(e);
+    for (const v of rows) {
+      fleet.learn(v.mmsi, { name: v.name, type: v.type, length: v.length, beam: v.beam, dest: v.dest, call: v.callsign, imo: v.imo, draught: v.draught });
+      const e = fleet.entity({ mmsi: v.mmsi, lat: v.lat, lon: v.lon, sog: v.sog, cog: v.cog, hdg: v.heading, nav: v.nav, t: v.t });
+      if (e && claim(v.mmsi, 'aishub', v.t)) list.push(e);
     }
     fleet.save(true);
     ctx.setEntities(list);
@@ -81,19 +70,13 @@ const openwaters = defineAdapter({
   intervalMs: 20e3,
   optional: ['OPENWATERS_TOKEN'],
   async poll(ctx) {
-    const key = ctx.secret('OPENWATERS_TOKEN');
-    const d = await ctx.json(`https://ais.openwaters.io/v1/vessels?bbox=${S},${W},${N},${E}&max_age=60m&kind=vessel`, key ? { headers: { authorization: 'Bearer ' + key } } : undefined);
-    if (d?.type !== 'FeatureCollection' || !Array.isArray(d.features)) throw new Error('Open Waters: unexpected response');
-    const fleet = new Fleet('openwaters', ctx), list: Entity[] = [], now = Date.now(), num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
-    for (const f of d.features) {
-      const p = f?.properties, c = f?.geometry?.coordinates; if (!p || !Array.isArray(c) || (p.kind && p.kind !== 'vessel')) continue;
-      const mmsi = String(p.mmsi ?? f.id ?? '').padStart(9, '0'), t = Math.min(ts(p.seen) ?? 0, now); if (!t) continue;
-      const name = clean(p.name);
-      fleet.learn(mmsi, { name, type: num(p.type), length: num(p.length), beam: num(p.beam), dest: clean(p.destination), call: clean(p.callsign), imo: num(p.imo), draught: num(p.draught) });
-      if (isTransitBoat(name ?? fleet.statics.get(mmsi)?.name, now)) continue;
-      const fix: Fix = { mmsi, lat: +c[1], lon: +c[0], sog: num(p.sog), cog: num(p.cog), hdg: num(p.heading), nav: num(p.nav_status), t };
-      const e = fleet.entity(fix);
-      if (e && claim(mmsi, 'openwaters', t)) list.push(e);
+    const rows = await openWatersVessels({ bounds: BOUNDS, token: ctx.secret('OPENWATERS_TOKEN') });
+    const fleet = new Fleet('openwaters', ctx), list: Entity[] = [], now = Date.now();
+    for (const v of rows) {
+      fleet.learn(v.mmsi, { name: v.name, type: v.type, length: v.length, beam: v.beam, dest: v.dest, call: v.callsign, imo: v.imo, draught: v.draught });
+      if (isTransitBoat(v.name ?? fleet.statics.get(v.mmsi)?.name, now)) continue;
+      const e = fleet.entity({ mmsi: v.mmsi, lat: v.lat, lon: v.lon, sog: v.sog, cog: v.cog, hdg: v.heading, nav: v.nav, t: v.t });
+      if (e && claim(v.mmsi, 'openwaters', v.t)) list.push(e);
     }
     fleet.save();
     ctx.setEntities(list);

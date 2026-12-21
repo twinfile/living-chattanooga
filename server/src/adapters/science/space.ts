@@ -1,4 +1,4 @@
-import { spaceWeather } from '@twinfile/feeds';
+import { SOURCES, spaceWeather } from '@twinfile/feeds';
 import { defineAdapter, localDate } from '../../core/adapter.ts';
 import { CENTER, type CityEvent } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
@@ -24,7 +24,7 @@ export default defineAdapter({
         title: `Aurora possible: Kp ${Math.round(rec.kpPeakNext36h)} forecast ${day(rec.kpPeakAt)} near ${clock(rec.kpPeakAt)}`,
         detail: `NOAA forecasts a geomagnetic storm strong enough that aurora may reach the northern horizon from ${CITY.name}. Needs clear, dark sky.`,
         t: now, start: rec.kpPeakAt, end: rec.kpPeakAt + 3 * 36e5, severity: rec.kpPeakNext36h >= auroraKp + 1.5 ? 2 : 1,
-        basis: 'estimated', url: 'https://www.swpc.noaa.gov/products/aurora-30-minute-forecast', expires: rec.kpPeakAt + 6 * 36e5, props: { kp: rec.kpPeakNext36h },
+        basis: 'estimated', url: SOURCES.swpc.auroraPage, expires: rec.kpPeakAt + 6 * 36e5, props: { kp: rec.kpPeakNext36h },
       });
     }
     if ((rec.probabilityNorth ?? 0) >= 30 && sunEl(now) < -8) {

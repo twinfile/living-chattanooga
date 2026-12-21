@@ -1,14 +1,17 @@
 import { stormReports } from '@twinfile/feeds';
-import { defineAdapter, plain, redact } from '../../../../server/src/core/adapter.ts';
+import { defineAdapter, plain, redact } from '../../core/adapter.ts';
 import { BOUNDS, type CityEvent } from '../../../../shared/model.ts';
+import { CITY } from '../../../../shared/city.ts';
 
 const sentence = (s: string) => s[0] + s.slice(1).toLowerCase();
 
-const lsr = defineAdapter({
+export default defineAdapter({
   id: 'storm-reports',
   intervalMs: 10 * 60e3,
   async poll(ctx) {
-    const rows = await stormReports({ offices: ['MRX', 'FFC'], bounds: BOUNDS, padDeg: 0.05, timeoutMs: 40_000 });
+    const offices = CITY.feeds?.alerts?.stormOffices;
+    if (!offices?.length) return;
+    const rows = await stormReports({ offices, bounds: BOUNDS, padDeg: 0.05, timeoutMs: 40_000 });
     const ev: CityEvent[] = rows.map((p) => {
       const q = p.magnitude ? ` ${p.magnitude} ${String(p.unit ?? '').toLowerCase() === 'inch' ? 'in' : String(p.unit ?? '').toLowerCase()}` : '';
       return {
@@ -21,5 +24,3 @@ const lsr = defineAdapter({
     ctx.setEvents(ev);
   },
 });
-
-export default lsr;

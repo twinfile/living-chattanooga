@@ -7,7 +7,8 @@ import { Intelligence } from '../../../server/src/intel/engine.ts';
 import { Store } from '../../../server/src/core/store.ts';
 import { RULES } from '../rules.ts';
 import { ACTION_FT, MINOR_FT, POOL_FT } from '../adapters/env/water.ts';
-import { hourStamp, parseHourly, parseSites } from '../adapters/env/airnow-monitors.ts';
+import { airNowHourStamp, parseAirNowHourly, parseAirNowSites } from '@twinfile/feeds';
+import { BOUNDS } from '../../../shared/model.ts';
 
 describe('time', () => {
   it('parses times in Chattanooga across DST', () => {
@@ -33,16 +34,16 @@ describe('river', () => {
 
 describe('air monitors', () => {
   it('keeps active in-bounds sites and reads GMT hourly rows', () => {
-    const sites = parseSites([
+    const sites = new Map(parseAirNowSites([
       '470654002|PM2.5|4002|Siskin Dr|Active|TN5|Chattanooga-Hamilton County Air Pollution Control Bureau|R4|35.051006|-85.292867|219.300|-5.00|US|||16860| Chattanooga, TN-GA |47|TN|065|HAMILTON||',
       '470651011|O3|1011|Soddy Daisy|Active|TN5|Chattanooga-Hamilton County Air Pollution Control Bureau|R4|35.233655|-85.181864|0.000|-5.00|US|||16860| Chattanooga, TN-GA |47|TN|065|HAMILTON||',
       '132950002|PM2.5|0002|Rossville|Inactive|GA1|Georgia Department of Natural Resources|R4|34.978900|-85.300900|200.100|-5.00|US|||16860| Chattanooga, TN-GA |13|GA|295|WALKER||',
-    ].join('\n'));
+    ].join('\n'), BOUNDS).map((site) => [site.id, site]));
     expect([...sites.keys()]).toEqual(['470654002']);
     expect(sites.get('470654002')).toMatchObject({ name: 'Siskin Dr', lat: 35.051006, lon: -85.292867 });
-    const rows = parseHourly('12/20/26|20:00|470654002|Siskin Dr|-5|PM2.5|UG/M3|7.5|Chattanooga-Hamilton County Air Pollution Control Bureau\n12/20/26|20:00|470654002|Siskin Dr|-5|RHUM|PERCENT|47|Chattanooga-Hamilton County Air Pollution Control Bureau');
+    const rows = parseAirNowHourly('12/20/26|20:00|470654002|Siskin Dr|-5|PM2.5|UG/M3|7.5|Chattanooga-Hamilton County Air Pollution Control Bureau\n12/20/26|20:00|470654002|Siskin Dr|-5|RHUM|PERCENT|47|Chattanooga-Hamilton County Air Pollution Control Bureau');
     expect(rows).toEqual([{ id: '470654002', name: 'Siskin Dr', param: 'PM2.5', unit: 'µg/m³', value: 7.5, t: Date.parse('2026-12-20T20:00:00Z'), agency: 'Chattanooga-Hamilton County Air Pollution Control Bureau' }]);
-    expect(hourStamp(Date.parse('2026-12-20T20:00:00Z'))).toBe('2026122020');
+    expect(airNowHourStamp(Date.parse('2026-12-20T20:00:00Z'))).toBe('2026122020');
   });
 });
 

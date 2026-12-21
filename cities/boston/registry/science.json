@@ -161,7 +161,7 @@
    "result": "HTTP 200 on 6 products; Kp 1.33"
   },
   "limitations": "Products now use objects instead of arrays of arrays; both shapes are handled.",
-  "adapter": "server/src/adapters/science/space.ts"
+  "adapter": "cities/boston/adapters/science/sky.ts"
  },
  {
   "id": "launch-library",

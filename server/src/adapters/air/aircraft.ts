@@ -1,4 +1,5 @@
-import { defineAdapter, distM, FT, HttpError, MPS_PER_KNOT, ts, type AdapterContext } from '../../core/adapter.ts';
+import { adsbFiAircraft, adsbLolAircraft, type Aircraft } from '@twinfile/feeds';
+import { defineAdapter, distM, FT, MPS_PER_KNOT, type AdapterContext } from '../../core/adapter.ts';
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_privacy.ts';
 import { airlineName, route, warm } from './_routes.ts';
@@ -7,7 +8,6 @@ import { CITY } from '../../../../shared/city.ts';
 
 /** Where to ask around: the city's own choice, or 40 nautical miles about its centre. */
 const AT = CITY.air ?? { lat: +CITY.center.lat.toFixed(2), lon: +CITY.center.lon.toFixed(2), nm: 40 }, HUB = AIRPORT ?? CITY.center;
-const FI = `https://opendata.adsb.fi/api/v3/lat/${AT.lat}/lon/${AT.lon}/dist/${AT.nm}`, LOL = `https://api.adsb.lol/v2/point/${AT.lat}/${AT.lon}/${AT.nm}`;
 /** adsb.lol allows 500 requests a day without a key (1,000 with a free one). */
 const LOL_EVERY = { keyless: 175e3, keyed: 90e3 };
 /** GPS height minus sea-level height here (geoid undulation, metres). Left out of city.json, heights can be a few tens of metres off. */
@@ -19,25 +19,31 @@ const log = new RunwayLog();
 const cleared = new Map<string, number>();
 const typeTitle = (s: string) => s.replace(/(?<![\w-])([A-Z])([A-Z]{2,})(?![\w-])/g, (_, a, b) => a + b.toLowerCase()).replace(/\b(Airbus A)-(\d)/, '$1$2');
 
+const asAc = (a: Aircraft): Ac => ({
+  hex: a.hex, type: a.type, flight: a.flight, r: a.registration, t: a.type, desc: a.description, ownOp: a.operator, dbFlags: a.dbFlags,
+  category: a.category, alt_baro: a.altBaro, alt_geom: a.altGeom, gs: a.gs, track: a.track, true_heading: a.trueHeading,
+  baro_rate: a.baroRate, geom_rate: a.geomRate, squawk: a.squawk, lat: a.lat, lon: a.lon, seen_pos: a.seenPos, nav_qnh: a.navQnh,
+});
+
 async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number; via: 'adsb.fi' | 'adsb.lol' } | undefined> {
   const prefer = ctx.secret('AIRCRAFT_PROVIDER'), t = Date.now();
   if (prefer !== 'adsb.lol' && t >= st.fiAfter) {
     try {
-      const d = await ctx.json<any>(FI, { timeoutMs: 8000 });
+      const d = await adsbFiAircraft({ lat: AT.lat, lon: AT.lon, nm: AT.nm, timeoutMs: 8000 });
       st.fiFails = 0; st.fiError = undefined;
-      return { list: d.aircraft ?? d.ac ?? [], now: ts(d.now) ?? t, via: 'adsb.fi' };
+      return { list: d.aircraft.map(asAc), now: d.t, via: 'adsb.fi' };
     } catch (e) {
       // errors count toward adsb.fi's limit, so step back well below one request a second
       st.fiError = e; st.fiFails++;
-      st.fiAfter = t + Math.max(e instanceof HttpError ? e.retryAfterMs ?? 0 : 0, Math.min(20e3 * 2 ** st.fiFails, 600e3));
+      st.fiAfter = t + Math.min(20e3 * 2 ** st.fiFails, 600e3);
     }
   }
   if (t >= st.lolAfter) {
     const key = ctx.secret('ADSB_LOL_API_KEY');
     st.lolAfter = t + (key ? LOL_EVERY.keyed : LOL_EVERY.keyless);
-    const d = await ctx.json<any>(LOL, { timeoutMs: 25e3, headers: key ? { 'x-api-key': key } : {} });
+    const d = await adsbLolAircraft({ lat: AT.lat, lon: AT.lon, nm: AT.nm, apiKey: key, timeoutMs: 25e3 });
     st.lolAt = Date.now();
-    return { list: d.ac ?? d.aircraft ?? [], now: ts(d.now) ?? t, via: 'adsb.lol' };
+    return { list: d.aircraft.map(asAc), now: d.t, via: 'adsb.lol' };
   }
   // Between budgeted fallback polls there is nothing new to say; past that, admit the outage.
   if (t - st.lolAt < 200e3) return undefined;

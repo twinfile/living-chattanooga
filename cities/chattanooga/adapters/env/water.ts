@@ -1,4 +1,4 @@
-import { riverGauge, waterGauges } from '@twinfile/feeds';
+import { fill, riverGauge, SOURCES, waterGauges } from '@twinfile/feeds';
 import { defineAdapter, FT } from '../../../../server/src/core/adapter.ts';
 import { BOUNDS, type CityEvent, type Entity } from '../../../../shared/model.ts';
 import { readings } from '../../../../server/src/adapters/env/_readings.ts';
@@ -30,13 +30,13 @@ const river = defineAdapter({
     ctx.env('tide', JSON.parse(JSON.stringify(value)), rec.t);
     ctx.setEntities([{
       id: 'river-chat1:CHAT1', kind: 'gauge', source: 'river-chat1', basis: 'observed', label: 'Tennessee River at Chattanooga', ...AT, t: rec.t,
-      props: { readings: readings([['Stage', rec.stageFt, 'ft'], ['Flow', value.flowCfs, 'cfs'], ['Action stage', action, 'ft'], ['Flood stage', minor, 'ft']]), status: `${value.category}, ${trend}`, url: 'https://water.noaa.gov/gauges/CHAT1' },
+      props: { readings: readings([['Stage', rec.stageFt, 'ft'], ['Flow', value.flowCfs, 'cfs'], ['Action stage', action, 'ft'], ['Flood stage', minor, 'ft']]), status: `${value.category}, ${trend}`, url: fill(SOURCES.nwps.gaugePage, { station: 'CHAT1' }, false) },
     }]);
     const ev: CityEvent[] = [];
     const sev = rec.stageFt >= (rec.majorStageFt || 655) ? 3 : rec.stageFt >= (rec.moderateStageFt || 653) ? 3 : rec.stageFt >= minor ? 2 : rec.stageFt >= action ? 1 : 0;
     if (sev) ev.push({
       id: 'river-chat1:flood', kind: 'flood', source: 'river-chat1', title: `Tennessee River at Chattanooga is at ${rec.stageFt.toFixed(1)} ft (${value.category})`,
-      lat: AT.lat, lon: AT.lon, t: rec.t, severity: sev as 1 | 2 | 3, basis: 'observed', url: 'https://water.noaa.gov/gauges/CHAT1', props: { stageFt: rec.stageFt },
+      lat: AT.lat, lon: AT.lon, t: rec.t, severity: sev as 1 | 2 | 3, basis: 'observed', url: fill(SOURCES.nwps.gaugePage, { station: 'CHAT1' }, false), props: { stageFt: rec.stageFt },
     });
     ctx.setEvents(ev);
   },
@@ -52,7 +52,7 @@ const usgs = defineAdapter({
       id: row.id, kind: 'gauge', source: 'usgs-water', basis: 'observed',
       label: row.name ? title(row.name) : 'USGS ' + row.id.replace('usgs-water:USGS-', ''),
       lat: row.lat, lon: row.lon, t: row.t,
-      props: { readings: readings(row.readings.map((x) => [x.param, x.value, x.unit])), status: row.siteType, url: `https://waterdata.usgs.gov/monitoring-location/${row.id.replace('usgs-water:', '')}/` },
+      props: { readings: readings(row.readings.map((x) => [x.param, x.value, x.unit])), status: row.siteType, url: fill(SOURCES.usgsWater.sitePage, { site: row.id.replace('usgs-water:', '') }, false) },
     }));
     if (!out.length) throw new Error('no current USGS readings in bounds');
     ctx.setEntities(out);

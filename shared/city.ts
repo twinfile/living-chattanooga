@@ -39,10 +39,11 @@ export interface City {
   };
   /**
    * Transit agencies that publish GTFS-realtime vehicle positions. Each becomes a feed named transit-<id>, with no code:
-   * the engine reads `vehicles` every 15 seconds and `gtfs` (the agency's static GTFS zip) once a day for route names.
+   * the engine reads vehicle positions every 15 seconds and the agency's static GTFS zip once a day for route names.
+   * Fetch URLs live in @twinfile/feeds; `id` is the catalog agency key.
    * Each needs a source record of that name in the city's registry.
    */
-  transit?: { id: string; name: string; vehicles: string; gtfs?: string }[];
+  transit?: { id: string; name: string }[];
   /**
    * How leaves and grass follow the year. "north" is a northern temperate city, tuned on Boston, and is what a city gets
    * when this is left out. "south" is the same calendar six months on. "evergreen" has no seasons: trees stay in leaf and
@@ -95,8 +96,15 @@ export interface City {
   credit?: boolean;
   /** public feeds the engine reads through @twinfile/feeds */
   feeds?: {
-    weather?: { station?: string };
-    alerts?: { zones?: string[]; officeUrl?: string };
+    weather?: {
+      station?: string;
+      climateStation?: string; climateLabel?: string;
+      normalsStation?: string; normalsLabel?: string; recordsFromYear?: number;
+      airnow?: { state: string; areas: string[]; label?: string };
+      airSource?: string;
+      radar?: { west: number; south: number; east: number; north: number };
+    };
+    alerts?: { zones?: string[]; office?: string; officeUrl?: string; stormOffices?: string[] };
     space?: { auroraKp?: number };
     holidays?: { country?: string; counties?: string[] };
   };
