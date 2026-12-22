@@ -4,8 +4,8 @@ FROM node:22-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY vendor vendor
-RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
+RUN --mount=type=secret,id=npm_token \
+    sh -c 'token=$(cat /run/secrets/npm_token) && printf "%s\n" "@twinfile:registry=https://npm.pkg.github.com" "//npm.pkg.github.com/:_authToken=${token}" > .npmrc && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci && rm -f .npmrc'
 # the place to build for: a folder under cities/
 ARG CITY=chattanooga
 ENV CITY=$CITY
