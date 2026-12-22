@@ -37,7 +37,11 @@
     },
     "alerts": { "zones": ["TNC065", "TNZ099", "TNZ098", "GAC047", "GAZ003"], "office": "mrx", "stormOffices": ["MRX", "FFC"] },
     "space": { "auroraKp": 7 },
-    "holidays": { "country": "US", "counties": ["US-TN", "US-GA"] }
+    "holidays": { "country": "US", "counties": ["US-TN", "US-GA"] },
+    "internet": {
+      "ioda": { "entityType": "country", "entityCode": "US", "name": "United States" },
+      "cloudflare": { "location": "US", "match": "Chattanooga|Tennessee|Hamilton County" }
+    }
   },
   "transit": [
     { "id": "carta", "name": "CARTA" }
