@@ -4,7 +4,6 @@ FROM node:22-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY vendor vendor
 RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
 # the place to build for: a folder under cities/
 ARG CITY=chattanooga
