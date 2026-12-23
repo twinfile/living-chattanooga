@@ -21,6 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
+import features
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -35,7 +36,7 @@ elif ONLY and '/' in ONLY:
     if not (0 <= CHUNK[0] < CHUNK[1]): raise SystemExit('chunk must be i/n with 0 <= i < n')
 Q = 16.0
 for d in 'gfbmlt': os.makedirs(f'{OUT}/{d}', exist_ok=True)
-MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse'])}
+MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse', 'bridge', 'span'])}
 t0 = time.time()
 def log(*a): print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
 
@@ -108,7 +109,10 @@ def lanes(s, d):
     try: return max(1, min(6, int(float(s.split(';')[0]))))
     except Exception: return d
 ROADS = []
-for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']:
+BR_STRUCT = []
+for row in L['road']:
+    g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit = row[:15]
+    bstruct = row[15] if len(row) > 15 else ''
     if tn: continue
     one = ow in ('yes', '1', '-1')
     d = 1 if link else (DEFL[c] if (not one or c in (0,)) else max(1, DEFL[c] - (1 if c > 3 else 0)))
@@ -125,74 +129,29 @@ for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']
     except Exception: lyr = 0
     if hw == 'footway' and g.length < 4: continue
     ROADS.append((g, c, MAT[mat], w, br, lyr, one, n, name, link, lit))
+    BR_STRUCT.append(bstruct if br else '')
 rd_tree = STRtree([r[0] for r in ROADS])
-RAILS = [(g, k, br, tn, n, s) for g, k, br, tn, ly, n, s, u in L['rail'] if not tn]
+PROF = {}; DECK_LINK = set(); SPAN_KINDS = set(); SPAN_ROADS = []
+def deck_z(g, tag, k, c):
+    raise RuntimeError('deck_z is installed by features.prepare')
+def span_mat(name):
+    return MAT['bridge']
+RAILS = [(row[0], row[1], row[2], row[3], row[5], row[6]) for row in L['rail'] if not row[3]]
 rl_tree = STRtree([r[0] for r in RAILS])
 RUN = [(g, k, (float(w) if w.replace('.', '').isdigit() else (45 if k == 'runway' else 22))) for g, k, r, w in L['runway']]
 rn_tree = STRtree([r[0] for r in RUN])
 log('roads', len(ROADS), 'rails', len(RAILS), 'runways', len(RUN))
 
-# bridge deck profiles: clearance above filled terrain/water. Long water spans keep ship clearance
-# even when OSM layer is 1 (Golden Gate). Ocean tiles that carry a deck are kept so the span can cross the strait.
 WET = shapely.union_all([g for g in ocean_parts + wt_geo if not g.is_empty]) if (ocean_parts or wt_geo) else Polygon()
 if not WET.is_empty: shapely.prepare(WET)
 def wet_at(x, n):
     if WET.is_empty: return np.zeros(np.shape(x), bool)
     return shapely.contains_xy(WET, x, n)
-def deck_clearance(ll, lyr, wet_frac, cl):
-    try: ly = max(0.0, float(lyr))
-    except Exception: ly = 1.0
-    base = (5.2 if cl <= 2 else 4.4) + 3.0 * max(ly, 1.0)
-    if wet_frac > 0.12 and ll > 160: base = max(base, min(68.0, 7.5 + ll * 0.03))
-    return base
-def profile(g, br, cl=3, lyr=1):
-    ll = g.length; m = max(2, int(math.ceil(ll / 8)) + 1); s = np.linspace(0, ll, m)
-    p = shapely.get_coordinates(shapely.line_interpolate_point(g, s)); zg = height(p[:, 0], p[:, 1])
-    if not br: return s, p, zg
-    wet = wet_at(p[:, 0], p[:, 1]); clr = deck_clearance(ll, lyr, float(wet.mean()) if len(wet) else 0.0, cl)
-    u = s / max(ll, 1e-6); ramp = np.sin(np.clip(u, 0, 1) * math.pi)
-    z = zg + np.maximum(0.7, clr * np.where(wet, np.maximum(ramp, 0.88), ramp))
-    z[0], z[-1] = zg[0] + 0.35, zg[-1] + 0.35
-    if m > 4:
-        z = ndimage.gaussian_filter1d(z, 1.15, mode='nearest'); z[0], z[-1] = zg[0] + 0.35, zg[-1] + 0.35
-    return s, p, z
-def key(c): return (round(c[0] * 4), round(c[1] * 4))
-PROF = {}; NODES = collections.defaultdict(list)
-for i, r in enumerate(ROADS):
-    if r[4]:
-        s, p, z = profile(r[0], True, r[1], r[5]); PROF[('r', i)] = [s, p, z]
-        NODES[key(p[0])].append(('r', i, 0)); NODES[key(p[-1])].append(('r', i, -1))
-for i, r in enumerate(RAILS):
-    if r[2]:
-        s, p, z = profile(r[0], True, 2, 1); PROF[('t', i)] = [s, p, z]
-        NODES[key(p[0])].append(('t', i, 0)); NODES[key(p[-1])].append(('t', i, -1))
-ground_nodes = set()
-for r in ROADS:
-    if not r[4]:
-        for c in (r[0].coords[0], r[0].coords[-1]): ground_nodes.add(key(c))
-for r in RAILS:
-    if not r[2]:
-        for c in (r[0].coords[0], r[0].coords[-1]): ground_nodes.add(key(c))
-NH = {}
-for k, ends in NODES.items():
-    zs = [PROF[(t, i)][2][e] for t, i, e in ends]; zg = float(height(k[0] / 4, k[1] / 4))
-    NH[k] = zg + 0.35 if k in ground_nodes else float(np.median(zs))
-for (t, i), (s, p, z) in PROF.items():
-    a, b = NH[key(p[0])], NH[key(p[-1])]; LN = max(s[-1], 1e-6)
-    da, db = a - z[0], b - z[-1]; R = min(LN / 2, 90)
-    z = z + da * np.clip(1 - s / R, 0, 1) + db * np.clip(1 - (LN - s) / R, 0, 1)
-    if len(z) > 5: z = ndimage.gaussian_filter1d(z, 1.4, mode='nearest'); z[0], z[-1] = a, b
-    elif LN < 40: z = np.interp(s, [0, LN], [a, b])
-    PROF[(t, i)][2] = z
-def deck_z(g, tag, k, c):
-    s, _, z = PROF[(tag, k)]
-    return np.interp([shapely.line_locate_point(g, shapely.points(q)) for q in c], s, z)
 def bridges_in(bx):
     for tag, tree in (('r', rd_tree), ('t', rl_tree)):
         for k in tree.query(bx, predicate='intersects'):
             if (tag, k) in PROF: return True
     return False
-log('bridges', sum(1 for k in PROF if k[0] == 'r'), sum(1 for k in PROF if k[0] == 't'))
 
 # ------------------------------------------------------------------ mesh helpers
 class Mesh:
@@ -314,6 +273,41 @@ def skirt_edges(mesh, g, bx, hf, depth, mat):
             V[0::4] = np.column_stack([a, za, 0 * za]); V[1::4] = np.column_stack([b, zb, 0 * zb]); V[2::4] = np.column_stack([a, za - depth, 0 * za]); V[3::4] = np.column_stack([b, zb - depth, 0 * zb])
             o = np.arange(n) * 4; mesh.add(V, np.tile([mat, 128, 0, 0], (4 * n, 1)), np.column_stack([o, o + 2, o + 1, o + 1, o + 2, o + 3]))
 
+def beam(mesh, pts, rad, mat):
+    pts = np.asarray(pts, float)
+    if len(pts) < 2: return
+    V, I, n = [], [], 0
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]; d = b - a; ln = float(np.linalg.norm(d))
+        if ln < 0.04: continue
+        t = d / ln; up = np.array([0.0, 0.0, 1.0]) if abs(t[2]) < 0.92 else np.array([1.0, 0.0, 0.0])
+        s = np.cross(t, up); s /= np.linalg.norm(s) + 1e-9; u = np.cross(s, t); u /= np.linalg.norm(u) + 1e-9
+        corners = (a + s * rad + u * rad, a - s * rad + u * rad, a - s * rad - u * rad, a + s * rad - u * rad, b + s * rad + u * rad, b - s * rad + u * rad, b - s * rad - u * rad, b + s * rad - u * rad)
+        V.extend([[p[0], p[1], p[2], 0] for p in corners])
+        for f in range(4):
+            i0, i1 = n + f, n + (f + 1) % 4; I += [i0, i1, i0 + 4, i1, i1 + 4, i0 + 4]
+        n += 8
+    if V: mesh.add(np.array(V), np.tile([mat, 128, 0, 0], (len(V), 1)), I)
+def extrude_mesh(mesh, g, z0, z1, mat):
+    for p in polys(g):
+        if p.is_empty or p.area < 0.4: continue
+        v, idx = extrude(keep_shape(p, 0.35), z0, z1, 1.0)
+        mesh.add(np.column_stack([v, np.zeros(len(v))]), np.tile([mat, 128, 0, 0], (len(v), 1)), idx)
+def parabola(a, b, za, zb, zmid, n=28):
+    out = []
+    for i in range(n + 1):
+        t = i / n; sag = (za + zb) * 0.5 - zmid
+        out.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (1 - t) * za + t * zb - 4 * sag * t * (1 - t)])
+    return np.array(out)
+def cable_zmid(za, zb, zd, main):
+    # Main spans hang to the deck. Backstays stay on the chord from tower to anchorage.
+    if main: return zd + 2.4
+    return (za + zb) * 0.5 - 3.5
+def cable_z(pts, p):
+    d = np.hypot(pts[:, 0] - p[0], pts[:, 1] - p[1]); return float(pts[int(np.argmin(d)), 2])
+def in_tile(x, y, x0, n0, pad=2):
+    return x0 - pad <= x < x0 + TILE + pad and n0 - pad <= y < n0 + TILE + pad
+
 def ground_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; bx = box(x0, n0, x0 + TILE, n0 + TILE)
     if not bx.intersects(LIMIT): return None
@@ -340,7 +334,7 @@ def ground_tile(tx, ty):
             if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
             drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256)
     rk = [k for k in rd_tree.query(bx.buffer(20), predicate='intersects')]
-    surf = sorted([k for k in rk if not ROADS[k][4]], key=lambda k: (-ROADS[k][1], k))
+    surf = sorted([k for k in rk if ('r', k) not in PROF], key=lambda k: (-ROADS[k][1], k))
     def pieces(k):
         g = ROADS[k][0]
         for p in clip_lines(g, bx.buffer(0.01)):
@@ -372,16 +366,18 @@ def ground_tile(tx, ty):
             if tag == 'r': w, mat, info = ROADS[k][3], ROADS[k][2], min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0); cl = ROADS[k][1]
             else: w, mat, info, cl = 3.6, MAT['rail'], 0, 2
             sw_ = cl in (2, 3, 4, 5) and tag == 'r'
+            bmat = span_mat(ROADS[k][8] if tag == 'r' else '') if tag == 'r' and (BR_STRUCT[k] or ROADS[k][4]) else MAT['deckside']
             for piece in clip_lines(g, bx.buffer(0.4)):
                 c = densify(shapely.get_coordinates(piece)[:, :2], 16)
                 if len(c) < 2: continue
                 z = deck_z(g, tag, k, c)
-                ribbon(st, c, w + (2.4 if sw_ else 0.8), MAT['sidewalk'] if sw_ else MAT['deckside'], z - 0.06, cap=False, skirt=1.2 if cl < 6 else 0.5, skmat=MAT['deckside'] if cl < 6 else None)
+                ribbon(st, c, w + (2.4 if sw_ else 0.8), MAT['sidewalk'] if sw_ else bmat, z - 0.06, cap=False, skirt=1.2 if cl < 6 else 0.5, skmat=bmat if cl < 6 else None)
                 ribbon(st, c, w, mat, z + 0.05, info, cap=False)
                 zg = height(c[:, 0], c[:, 1]); up = z - zg
+                open_span = tag == 'r' and BR_STRUCT[k] in SPAN_KINDS and ROADS[k][0].length > 180
                 if cl < 6 or tag == 't':
                     for j in range(2, len(c) - 2, 4 if cl > 1 else 5):
-                        if up[j] > 4.5:
+                        if up[j] > 4.5 and not (open_span and (bool(wet_at(c[j][0], c[j][1])) or up[j] > 12)):
                             d = c[min(j + 1, len(c) - 1)] - c[max(j - 1, 0)]; d = d / (np.hypot(*d) + 1e-9); o = np.array([-d[1], d[0]])
                             for off in ([0] if w < 9 else [-w * .3, w * .3]):
                                 q = c[j] + o * off; r = 0.8; V = []
@@ -389,17 +385,15 @@ def ground_tile(tx, ty):
                                     e = q + d * r * sx + o * r * sn; V += [[e[0], e[1], min(zg[j], z[j] - 1.2) - 4.5, 0], [e[0], e[1], z[j] - 1.0, 0]]
                                 I = []
                                 for f in range(4): a_, b_ = f * 2, ((f + 1) % 4) * 2; I += [a_, b_, a_ + 1, b_, b_ + 1, a_ + 1]
-                                st.add(np.array(V), np.tile([MAT['deckside'], 128, 0, 0], (8, 1)), I)
-                if g.length > 800 and float(wet_at(c[:, 0], c[:, 1]).mean()) > 0.45:
-                    for frac in (0.28, 0.72):
-                        q = g.interpolate(frac, normalized=True)
-                        if not (x0 - 2 <= q.x < x0 + TILE + 2 and n0 - 2 <= q.y < n0 + TILE + 2): continue
-                        zz = float(deck_z(g, tag, k, np.array([[q.x, q.y]]))[0]); top = zz + min(92.0, 48.0 + g.length * 0.012)
-                        tw, td = max(3.2, w * 0.18), max(2.4, w * 0.12)
-                        V = np.array([[q.x - tw, q.y - td, zz - 1, 0], [q.x + tw, q.y - td, zz - 1, 0], [q.x + tw, q.y + td, zz - 1, 0], [q.x - tw, q.y + td, zz - 1, 0],
-                                      [q.x - tw, q.y - td, top, 0], [q.x + tw, q.y - td, top, 0], [q.x + tw, q.y + td, top, 0], [q.x - tw, q.y + td, top, 0]])
-                        I = [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]
-                        st.add(V, np.tile([MAT['deckside'], 128, 0, 0], (8, 1)), I)
+                                st.add(np.array(V), np.tile([bmat, 128, 0, 0], (8, 1)), I)
+                    if tag == 'r' and cl <= 1 and (ROADS[k][4] or k in DECK_LINK):
+                        for side in (-1, 1):
+                            rail = []
+                            for j in range(len(c)):
+                                d = c[min(j + 1, len(c) - 1)] - c[max(j - 1, 0)]; d = d / (np.hypot(*d) + 1e-9); o = np.array([-d[1], d[0]])
+                                q = c[j] + o * side * (w * 0.5 + 0.35); rail.append([q[0], q[1], z[j] + 1.05])
+                            beam(st, rail, 0.07, bmat)
+    features.emit_ground(sys.modules[__name__], st, bx, x0, n0)
     S_ = {**secs('b', base, x0 + 500, n0 + 500), **secs('o', ov_, x0 + 500, n0 + 500), **secs('s', st, x0 + 500, n0 + 500), **secs('w', wa, x0 + 500, n0 + 500)}
     if not S_: return None
     write(f'{OUT}/g/{tx}_{ty}.bin', {}, S_)
@@ -526,6 +520,7 @@ def landmark(nm):
     for rx, sty, tint in LANDMARKS:
         if rx.search(nm or ''): return sty, tint
     return None
+features.prepare(sys.modules[__name__])
 
 def venue_hit(g, bcls):
     if bcls in ('stadium', 'arena', 'grandstand'): return True
@@ -649,7 +644,6 @@ def building_tile(tx, ty):
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
-        bld_geoms.append(g)
         osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
         if OTREE is not None:
             hits = OTREE.query(g, predicate='intersects')
@@ -696,6 +690,8 @@ def building_tile(tx, ty):
             large = BAREA[k] >= (2000 if bcls == 'grandstand' else 8000)
             if h is None or (large and h < floor_h): h = floor_h
         h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n)
+        if features.skip_building(sys.modules[__name__], g, h, nm, x, n): continue
+        bld_geoms.append(g)
         lm = landmark(nm)
         for p in polys(g):
             c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area
@@ -727,6 +723,8 @@ def building_tile(tx, ty):
                     rec(*pp.bounds, z0 + base_h, z0 + top_h, pn or nm)
                     v, t = extrude(keep_shape(pp, 0.35), z0 + base_h, z0 + top_h); B.add(v, z0 + base_h, sty, r, t, z0 + top_h, ox, on, tint)
                     emit_mid(pp, z0 + base_h, z0 + top_h, sty, r, tint)
+
+    features.emit_buildings(sys.modules[__name__], tx, ty, B, M, rec, tall, bld_geoms, ox, on)
 
     out = None
     if B.n:
