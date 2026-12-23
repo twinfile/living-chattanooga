@@ -8,8 +8,6 @@ Part of [Living World](https://world.pja.fyi), a globe of places other people ha
 
 ![Downtown Chattanooga, the Tennessee River and Lookout Mountain as a 3D miniature](docs/media/skyline.jpg)
 
-It began as a question: what would a city look like if its open data were not a dashboard but a place? Living Chattanooga puts the river, the buses, the docks, the airport and the weather in one scene you can look at for an hour.
-
 | | |
 |---|---|
 | ![Downtown Chattanooga after dark](docs/media/night.jpg) | ![Lovell Field, Chattanooga Metropolitan Airport](docs/media/cha.jpg) |
