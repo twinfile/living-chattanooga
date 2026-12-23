@@ -119,7 +119,7 @@ describe('geometry', () => {
 });
 
 describe('city frame', () => {
-  it('covers the city, Signal Mountain and the Georgia side of Lookout', () => {
+  it.skipIf(CITY.id !== 'chattanooga')('covers the city, Signal Mountain and the Georgia side of Lookout', () => {
     const { south, west, north, east } = CITY.bounds;
     const inside = (lat: number, lon: number) => lat >= south && lat <= north && lon >= west && lon <= east;
     expect(inside(34.94553, -85.3577)).toBe(true);
