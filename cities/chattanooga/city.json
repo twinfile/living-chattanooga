@@ -6,10 +6,27 @@
   "region": "Greater Chattanooga",
   "description": "A miniature Chattanooga that runs on the real city's live data, from the river to Lookout Mountain.",
   "tz": "America/New_York",
-  "center": { "lat": 35.0456, "lon": -85.3097 },
-  "bounds": { "south": 34.96, "west": -85.50, "north": 35.18, "east": -85.12 },
-  "sea": [34.96, -85.46, 35.16, -85.18],
-  "air": { "lat": 35.0353, "lon": -85.2038, "nm": 40 },
+  "center": {
+    "lat": 35.0456,
+    "lon": -85.3097
+  },
+  "bounds": {
+    "south": 34.94,
+    "west": -85.5,
+    "north": 35.22,
+    "east": -85.05
+  },
+  "sea": [
+    34.96,
+    -85.46,
+    35.16,
+    -85.18
+  ],
+  "air": {
+    "lat": 35.0353,
+    "lon": -85.2038,
+    "nm": 40
+  },
   "airport": {
     "icao": "KCHA",
     "iata": "CHA",
@@ -19,8 +36,22 @@
     "groundM": 208,
     "geoidM": -30.75,
     "runways": [
-      ["02", 35.022701263427734, -85.2074966430664, "20", 35.04209899902344, -85.20040130615234],
-      ["15", 35.0452, -85.208298, "33", 35.032609, -85.19775]
+      [
+        "02",
+        35.022701263427734,
+        -85.2074966430664,
+        "20",
+        35.04209899902344,
+        -85.20040130615234
+      ],
+      [
+        "15",
+        35.0452,
+        -85.208298,
+        "33",
+        35.032609,
+        -85.19775
+      ]
     ]
   },
   "feeds": {
@@ -31,51 +62,210 @@
       "normalsStation": "CHAthr 9",
       "normalsLabel": "Chattanooga (NWS climate record)",
       "recordsFromYear": 1890,
-      "airnow": { "state": "TN", "areas": ["Chattanooga"], "label": "Chattanooga" },
+      "airnow": {
+        "state": "TN",
+        "areas": [
+          "Chattanooga"
+        ],
+        "label": "Chattanooga"
+      },
       "airSource": "EPA AirNow (Chattanooga), with CAMS model concentrations via Open-Meteo",
-      "radar": { "west": -85.90, "south": 34.70, "east": -84.70, "north": 35.45 }
+      "radar": {
+        "south": 34.7,
+        "west": -85.9,
+        "north": 35.45,
+        "east": -84.7
+      }
     },
-    "alerts": { "zones": ["TNC065", "TNZ099", "TNZ098", "GAC047", "GAZ003"], "office": "mrx", "stormOffices": ["MRX", "FFC"] },
-    "space": { "auroraKp": 7 },
-    "holidays": { "country": "US", "counties": ["US-TN", "US-GA"] },
+    "alerts": {
+      "zones": [
+        "TNC065",
+        "TNZ099",
+        "TNZ098",
+        "GAC047",
+        "GAZ003"
+      ],
+      "office": "mrx",
+      "stormOffices": [
+        "MRX",
+        "FFC"
+      ]
+    },
+    "space": {
+      "auroraKp": 7
+    },
+    "holidays": {
+      "country": "US",
+      "counties": [
+        "US-TN",
+        "US-GA"
+      ]
+    },
     "internet": {
-      "ioda": { "entityType": "country", "entityCode": "US", "name": "United States" },
-      "cloudflare": { "location": "US", "match": "Chattanooga|Tennessee|Hamilton County" }
+      "ioda": {
+        "entityType": "country",
+        "entityCode": "US",
+        "name": "United States"
+      },
+      "cloudflare": {
+        "location": "US",
+        "match": "Chattanooga|Tennessee|Hamilton County"
+      }
     }
   },
   "transit": [
-    { "id": "carta", "name": "CARTA" }
+    {
+      "id": "carta",
+      "name": "CARTA"
+    }
   ],
   "units": "us",
   "seasons": "north",
   "view": {
-    "open": { "x": 200, "z": 400, "dist": 5600, "az": 28, "tilt": 28 },
-    "openPhone": { "x": 180, "z": 500, "dist": 7200, "az": 28, "tilt": 32 }
+    "open": {
+      "x": 200,
+      "z": 400,
+      "dist": 5600,
+      "az": 28,
+      "tilt": 28
+    },
+    "openPhone": {
+      "x": 180,
+      "z": 500,
+      "dist": 7200,
+      "az": 28,
+      "tilt": 32
+    }
   },
   "places": [
-    ["Downtown", { "x": 0, "z": 0, "dist": 4200, "az": 22, "tilt": 36 }],
-    ["Whole city", { "x": 400, "z": 0, "dist": 28000, "az": 10, "tilt": 48 }],
-    ["North Shore", { "x": 173, "z": -2319, "dist": 2800, "az": 190, "tilt": 32 }],
-    ["Riverfront", { "x": 64, "z": -1132, "dist": 2600, "az": 160, "tilt": 28 }],
-    ["Lookout Mountain", { "x": -3494, "z": 5503, "dist": 5200, "az": 20, "tilt": 30 }],
-    ["Incline", { "x": -1724, "z": 3905, "dist": 2200, "az": 40, "tilt": 28 }],
-    ["Walnut Street Bridge", { "x": 119, "z": -1331, "dist": 1800, "az": 200, "tilt": 24 }],
-    ["Coolidge Park", { "x": 201, "z": -1864, "dist": 1800, "az": 170, "tilt": 30 }],
-    ["Signal Mountain", { "x": -3111, "z": -8542, "dist": 6400, "az": 10, "tilt": 28 }],
-    ["CHA", { "x": 9662, "z": 1143, "dist": 5200, "az": 280, "tilt": 32 }]
+    [
+      "Downtown",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 4200,
+        "az": 22,
+        "tilt": 36
+      }
+    ],
+    [
+      "Whole city",
+      {
+        "x": 400,
+        "z": 0,
+        "dist": 36000,
+        "az": 10,
+        "tilt": 48
+      }
+    ],
+    [
+      "North Shore",
+      {
+        "x": 173,
+        "z": -2319,
+        "dist": 2800,
+        "az": 190,
+        "tilt": 32
+      }
+    ],
+    [
+      "Riverfront",
+      {
+        "x": 64,
+        "z": -1132,
+        "dist": 2600,
+        "az": 160,
+        "tilt": 28
+      }
+    ],
+    [
+      "Lookout Mountain",
+      {
+        "x": -3494,
+        "z": 5503,
+        "dist": 5200,
+        "az": 20,
+        "tilt": 30
+      }
+    ],
+    [
+      "Incline",
+      {
+        "x": -1724,
+        "z": 3905,
+        "dist": 2200,
+        "az": 40,
+        "tilt": 28
+      }
+    ],
+    [
+      "Walnut Street Bridge",
+      {
+        "x": 119,
+        "z": -1331,
+        "dist": 1800,
+        "az": 200,
+        "tilt": 24
+      }
+    ],
+    [
+      "Coolidge Park",
+      {
+        "x": 201,
+        "z": -1864,
+        "dist": 1800,
+        "az": 170,
+        "tilt": 30
+      }
+    ],
+    [
+      "Signal Mountain",
+      {
+        "x": -3111,
+        "z": -8542,
+        "dist": 6400,
+        "az": 10,
+        "tilt": 28
+      }
+    ],
+    [
+      "CHA",
+      {
+        "x": 9662,
+        "z": 1143,
+        "dist": 5200,
+        "az": 280,
+        "tilt": 32
+      }
+    ]
   ],
   "labels": {
     "water": [
-      ["Tennessee River", 246, -1154, 18],
-      ["Nickajack Lake", -4589, 2840, 40]
+      [
+        "Tennessee River",
+        246,
+        -1154,
+        18
+      ],
+      [
+        "Nickajack Lake",
+        -4589,
+        2840,
+        40
+      ]
     ]
   },
   "text": {
     "bikeshare": "Bike Chattanooga",
-    "layers": { "bikes": "Bike Chattanooga docks", "air-sensors": "Air monitors" },
-    "layerOn": { "air-sensors": true },
+    "layers": {
+      "bikes": "Bike Chattanooga docks",
+      "air-sensors": "Air monitors"
+    },
+    "layerOn": {
+      "air-sensors": true
+    },
     "picture": "Downtown Chattanooga, the Tennessee River and Lookout Mountain as a 3D miniature",
-    "searchHint": "Try “Walnut Street Bridge”, “CARTA”, “CHA” or “river”.",
+    "searchHint": "Try \"Walnut Street Bridge\", \"CARTA\", \"CHA\" or \"river\".",
     "more": [
       "Click a CARTA bus, a CARTA stop or a Bike Chattanooga dock to see where it is and what it is doing.",
       "The river card follows the NOAA gauge at Chattanooga; the water in the scene rises and falls with that stage.",
@@ -86,11 +276,37 @@
     "buildingRest": "Footprint: OpenStreetMap and Overture. Height from mapped values or estimated from the kind of building",
     "form": "City form is open map and elevation data; colors, windows and trees are stylized.",
     "credits": [
-      "City form: ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
-      ", Overture Maps Foundation, USGS 3DEP. Transit: CARTA. Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " and ",
-      ["adsb.lol", "https://adsb.lol/"], " (ODbL). Weather and water: NOAA, NWS, USGS, ", ["Open-Meteo", "https://open-meteo.com/"],
+      "City form: ",
+      [
+        "OpenStreetMap contributors",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      ", Overture Maps Foundation, USGS 3DEP. Transit: CARTA. Aircraft: ",
+      [
+        "adsb.fi",
+        "https://adsb.fi/"
+      ],
+      " and ",
+      [
+        "adsb.lol",
+        "https://adsb.lol/"
+      ],
+      " (ODbL). Weather and water: NOAA, NWS, USGS, ",
+      [
+        "Open-Meteo",
+        "https://open-meteo.com/"
+      ],
       " (CC BY 4.0), Iowa Environmental Mesonet, EPA AirNow. Bikes: Bike Chattanooga. Neighborhoods and permits: City of Chattanooga. Roads: TDOT SmartWay, GDOT. Science: ",
-      ["iNaturalist", "https://www.inaturalist.org/"], ", CelesTrak, NASA FIRMS, Safecast, NOAA SWPC, ", ["Nager.Date", "https://date.nager.at/"], ". "
+      [
+        "iNaturalist",
+        "https://www.inaturalist.org/"
+      ],
+      ", CelesTrak, NASA FIRMS, Safecast, NOAA SWPC, ",
+      [
+        "Nager.Date",
+        "https://date.nager.at/"
+      ],
+      ". "
     ],
     "standing": "An independent experiment. Not affiliated with or endorsed by CARTA, the City of Chattanooga or any data provider. Not for navigation, safety or travel decisions."
   },

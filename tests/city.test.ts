@@ -118,6 +118,17 @@ describe('geometry', () => {
   it('gives every switchable event a layer', () => { expect(layerOfEvent({ kind: 'sports', source: 'x' } as any)?.id).toBe('sports'); expect(new Set(LAYERS.map((l) => l.id)).size).toBe(LAYERS.length); });
 });
 
+describe('city frame', () => {
+  it('covers the city, Signal Mountain and the Georgia side of Lookout', () => {
+    const { south, west, north, east } = CITY.bounds;
+    const inside = (lat: number, lon: number) => lat >= south && lat <= north && lon >= west && lon <= east;
+    expect(inside(34.94553, -85.3577)).toBe(true);
+    expect(inside(35.17853, -85.3437)).toBe(true);
+    expect(inside(35.21435, -85.3095)).toBe(true);
+    expect(inside(35.0457, -85.05159)).toBe(true);
+  });
+});
+
 const city = tilesDir();
 // only when tiles are installed, and only if they are this city's
 describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('baked city', () => {
