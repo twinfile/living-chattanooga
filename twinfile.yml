@@ -7,7 +7,7 @@ region: Greater Chattanooga
 description: A miniature Chattanooga that runs on the real city's live data, from the river to Lookout Mountain.
 from: twinfile/us-city:0.1.0
 repo: https://github.com/twinfile/living-chattanooga
-home: https://chattanooga.twinfile.org
+home: https://chattanooga.city.living
 
 place:
   tz: America/New_York
