@@ -12,7 +12,7 @@ home: https://chattanooga.twinfile.org
 place:
   tz: America/New_York
   center: { lat: 35.0456, lon: -85.3097 }
-  bounds: { south: 34.94, west: -85.50, north: 35.22, east: -85.05 }
+  bounds: { south: 34.89, west: -85.50, north: 35.22, east: -85.00 }
   sea: [34.96, -85.46, 35.16, -85.18]
   air: { lat: 35.0353, lon: -85.2038, nm: 40 }
   airport:
